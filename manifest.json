@@ -12,9 +12,9 @@
         "version": "1.2.3.0",
         "changelog": "Scale 3D carousel with viewport, add golden arrowhead winner strike, and add 4-corner star shower celebration.",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.2/jellyroulette_12.zip",
-        "checksum": "8436AEED155F22D9218EB91F6DAB46FB",
-        "timestamp": "2026-12-20T07:41:11Z"
+        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.3/jellyroulette_12.zip",
+        "checksum": "2441131BA89B4E27C66328C998B70F88",
+        "timestamp": "2026-12-20T08:11:42Z"
       }
     ]
   }
