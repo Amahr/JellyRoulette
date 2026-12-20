@@ -81,7 +81,7 @@
       <_MetaPath>$(PublishDir)meta.json</_MetaPath>
       <_MetaJson>{
   "category": "General",
-  "changelog": "Fix 3D carousel winner lock-in alignment and eager poster loading, polish 3D carousel visuals, and add celebratory winning effects.",
+  "changelog": "Scale 3D carousel with viewport, add golden arrowhead winner strike, and add 4-corner star shower celebration.",
   "description": "3D poster roulette built into the Jellyfin header: choose genre, media type, library, and unwatched-only filter, and let chance pick what to watch.",
   "id": "$(PluginGuid)",
   "name": "JellyRoulette",
