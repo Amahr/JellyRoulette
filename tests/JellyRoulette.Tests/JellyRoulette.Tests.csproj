@@ -21,10 +21,10 @@
   </ItemGroup>
 
   <!--
-    El proyecto del plugin usa <ExcludeAssets>runtime</ExcludeAssets> (imprescindible:
-    esos ensamblados los pone el servidor). Para poder EJECUTAR los tests necesitamos
-    las DLL de Jellyfin en la carpeta de salida del proyecto de test, así que aquí las
-    referenciamos de nuevo sin excluir nada. No afecta al publish del plugin.
+    The plugin project uses <ExcludeAssets>runtime</ExcludeAssets> (required because
+    the Jellyfin server provides those assemblies). To RUN the unit tests we need
+    the Jellyfin DLLs in the test output folder, so we reference them again here
+    without excluding runtime assets. This does not affect plugin publishing.
   -->
   <ItemGroup>
     <PackageReference Include="Jellyfin.Controller" Version="12.2.0" />

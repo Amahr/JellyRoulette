@@ -1,30 +1,30 @@
 /* =========================================================================
-   JellyRoulette — Estilos
+   JellyRoulette — Styles
    =========================================================================
-   Principios:
-   1. NADA de dependencias externas (ni CDNs): todo funciona dentro de la web
-      de Jellyfin, que puede estar en una red sin salida a Internet.
-   2. Tema "camaleón": leemos las variables CSS de Jellyfin 12 (--jf-palette-*)
-      y, si no existen (Jellyfin 10.11 / layout clásico), las deduce el JS
-      muestreando los estilos reales de la interfaz. Así no desentonamos nunca.
-   3. Todo el plugin vive bajo el prefijo de clase .jr- para no pisar ni ser
-      pisado por los estilos de Jellyfin.
-   4. Responsive de verdad: Flexbox para las barras, Grid para la ficha de
-      resultado, y una ruleta cuyo radio/escala se recalculan con el viewport.
+   Principles:
+   1. NO external dependencies (no CDNs): everything runs inside Jellyfin's
+      web UI, which may be on a network without Internet access.
+   2. "Chameleon" theme: reads Jellyfin 12 CSS variables (--jf-palette-*)
+      and, when absent (legacy layout), JS infers them by sampling the
+      active UI styles so the plugin never clashes with the host theme.
+   3. All plugin classes use the .jr- prefix to avoid collisions with
+      Jellyfin's own styles.
+   4. Truly responsive: Flexbox for bars, Grid for the result card, and a
+      3D roulette whose radius/scale are recomputed from the viewport.
    ========================================================================= */
 
 /* ------------------------------------------------------------------ */
-/* 1. Variables del tema                                               */
+/* 1. Theme variables                                                  */
 /* ------------------------------------------------------------------ */
 .jr-root {
     font-family: inherit;
 
-    /* Cascada de tokens:
+    /* Token cascade:
        1) Jellyfin 12 (MUI: --jf-palette-*, --jf-shape-*)
-       2) Temas CSS personalizados comunes (--accent-color, --accent, --rounding…)
-       3) Valores muestreados en tiempo real por JS (--jr-sampled-*) para 10.11/clásico
-       4) Respaldo seguro por defecto
-       Cualquier CSS personalizado que defina --jr-* o --jf-palette-* tiene prioridad. */
+       2) Common custom CSS themes (--accent-color, --accent, --rounding...)
+       3) Live JS-sampled values (--jr-sampled-*) for legacy layouts
+       4) Safe default fallbacks
+       Any custom CSS defining --jr-* or --jf-palette-* takes precedence. */
     --jr-accent: var(--jf-palette-primary-main, var(--accent-color, var(--accent, var(--activeColor, var(--primary-accent-color, var(--jr-sampled-accent, #00a4dc))))));
     --jr-accent-contrast: var(--jf-palette-primary-contrastText, var(--jr-sampled-accent-contrast, #ffffff));
     --jr-bg: var(--jf-palette-background-default, var(--primary-background-color, var(--bg-color, var(--jr-sampled-bg, #101010))));
@@ -38,14 +38,14 @@
     --jr-radius: var(--jf-shape-borderRadius, var(--rounding, var(--border-radius, .5rem)));
     --jr-radius-lg: calc(var(--jr-radius) * 1.5);
 
-    /* Velos, controles y sombras derivados del tema activo */
+    /* Veils, controls, and shadows derived from the active theme */
     --jr-veil: rgba(16, 16, 16, .82);
     --jr-veil: color-mix(in srgb, var(--jr-bg) 82%, transparent);
     --jr-control-bg: rgba(128, 128, 128, .12);
     --jr-control-bg: color-mix(in srgb, var(--jr-surface) 78%, transparent);
     --jr-shadow: 0 18px 48px rgba(0, 0, 0, .5);
 
-    /* Tamaños de la ruleta: los calcula el JS según el viewport */
+    /* Roulette sizes: computed by JS based on the viewport */
     --jr-card-w: clamp(92px, 12vw, 300px);
     --jr-card-h: calc(var(--jr-card-w) * 1.5);
     --jr-ring-radius: 520px;
@@ -54,13 +54,13 @@
     --jr-tilt: -7deg;
     --jr-angle: 0deg;
 
-    /* Acentos secundarios derivados del tema activo (sin colores fijos) */
+    /* Secondary accents derived from the active theme (no hardcoded colors) */
     --jr-gold: var(--jf-palette-secondary-main, var(--jr-accent));
     --jr-gold-dim: var(--jr-accent-line);
     --jr-rating-color: var(--jf-palette-warning-main, var(--jr-accent));
 }
 
-/* Versiones translúcidas del color de acento, con color-mix y respaldo */
+/* Translucent accent variants with color-mix and fallback */
 .jr-root {
     --jr-accent-soft: rgba(0, 164, 220, .18);
     --jr-accent-soft: color-mix(in srgb, var(--jr-accent) 20%, transparent);
@@ -69,12 +69,12 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* 2. Botones de entrada (cabecera / flotante)                         */
+/* 2. Entry buttons (header / floating)                                */
 /* ------------------------------------------------------------------ */
 
-/* Botón dentro de la cabecera de Jellyfin (clásica y MUI).
-   Dimensiones cuadradas explícitas + align-self: center evitan que un
-   contenedor flex lo estire en vertical ni que el SVG colapse a 0×0. */
+/* Button inside Jellyfin's header (legacy and MUI).
+   Explicit square dimensions + align-self: center prevent a flex
+   container from stretching it vertically or collapsing the SVG to 0x0. */
 .jr-header-button {
     position: relative;
     box-sizing: border-box;
@@ -126,7 +126,7 @@
     line-height: 1;
 }
 
-/* Botón dentro de la barra MUI (layout moderno de Jellyfin 12) */
+/* Button inside the MUI toolbar (modern Jellyfin 12 layout) */
 .jr-mui-button.MuiIconButton-root,
 button.jr-mui-button {
     width: 40px;
@@ -138,7 +138,7 @@ button.jr-mui-button {
     border-radius: 50%;
 }
 
-/* Botón flotante (FAB): garantía de que siempre hay acceso, sobre todo en móvil */
+/* Floating action button (FAB): always accessible fallback, especially on mobile */
 .jr-fab {
     position: fixed;
     right: clamp(12px, 3vw, 26px);
@@ -198,6 +198,9 @@ button.jr-mui-button {
 .jr-overlay {
     position: fixed;
     inset: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
     z-index: 2147483000;
     display: flex;
     flex-direction: column;
@@ -321,7 +324,7 @@ button.jr-mui-button {
     min-width: 5.2em;
 }
 
-/* Controles segmentados (Películas / Series / Ambos) */
+/* Segmented controls (Movies / Series / Both) */
 .jr-segmented {
     display: inline-flex;
     padding: 3px;
@@ -364,7 +367,7 @@ button.jr-mui-button {
     color: var(--jr-accent-contrast);
 }
 
-/* Chips de género: scroll horizontal en móvil, wrap en escritorio */
+/* Genre chips: horizontal scroll on mobile, wrap on desktop */
 .jr-genres {
     display: flex;
     gap: .4rem;
@@ -424,7 +427,7 @@ button.jr-mui-button {
     font-variant-numeric: tabular-nums;
 }
 
-/* Switch "solo no vistos" */
+/* "Unwatched only" toggle switch */
 .jr-switch {
     display: inline-flex;
     align-items: center;
@@ -524,32 +527,33 @@ button.jr-mui-button {
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. Escenario de la ruleta (3D)                                      */
+/* 5. Roulette stage (3D)                                            */
 /* ------------------------------------------------------------------ */
 .jr-stage-wrap {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden;
     display: grid;
     place-items: center;
-    padding: clamp(.4rem, 2vh, 1.2rem) 0;
+    padding: clamp(.25rem, 1vh, .75rem) 0;
 }
 
 .jr-stage {
     position: relative;
     width: min(100%, clamp(320px, 95vw, 2400px));
     height: 100%;
-    min-height: clamp(220px, 42vh, 620px);
+    min-height: 0;
     display: grid;
     place-items: center;
     perspective: var(--jr-perspective, clamp(960px, 90vw, 2800px));
-    perspective-origin: 50% 42%;
+    perspective-origin: 50% 50%;
 }
 
-/* Punta de flecha dorada antigua superior */
+/* Golden arrowhead pointer above the carousel */
 .jr-pointer {
     position: absolute;
-    top: clamp(-4px, .4vh, 8px);
+    top: var(--jr-pointer-top, 4px);
     left: 50%;
     transform: translateX(-50%);
     width: clamp(38px, 3.6vw, 58px);
@@ -656,7 +660,7 @@ button.jr-mui-button {
     filter: saturate(.45) brightness(.52);
 }
 
-/* Sutil brillo vítreo en el borde superior izquierdo de cada póster */
+/* Subtle glassy sheen on the top-left edge of each poster */
 .jr-card::before {
     content: "";
     position: absolute;
@@ -679,7 +683,7 @@ button.jr-mui-button {
     box-shadow: 0 18px 44px rgba(0, 0, 0, .72), 0 0 0 2px var(--jr-accent-line), 0 0 26px var(--jr-accent-soft);
 }
 
-/* Destello y pulso al fijar el ganador antes de abrir la ficha */
+/* Flash and pulse when locking the winner before opening the card */
 .jr-ring.jr-locked .jr-card:not(.jr-card--winner) {
     opacity: .22;
     filter: saturate(.35) brightness(.42);
@@ -739,7 +743,7 @@ button.jr-mui-button {
     }
 }
 
-/* Lluvia dorada de estrellas desde las 4 esquinas del póster ganador */
+/* Golden star shower from the 4 corners of the winning poster */
 .jr-star-burst {
     position: absolute;
     inset: 0;
@@ -801,7 +805,7 @@ button.jr-mui-button {
     }
 }
 
-/* Confeti ligero al acertar (solo CSS + tokens del tema) */
+/* Lightweight confetti on win (pure CSS + theme tokens) */
 .jr-confetti {
     position: absolute;
     inset: 0;
@@ -859,7 +863,7 @@ button.jr-mui-button {
     pointer-events: none;
 }
 
-/* Póster sin imagen: degradado + inicial */
+/* Poster without image: gradient + initial */
 .jr-card .jr-ph {
     position: absolute;
     inset: 0;
@@ -872,7 +876,7 @@ button.jr-mui-button {
     text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
 }
 
-/* Destello que recorre la ruleta mientras gira */
+/* Shimmer sweeping across the wheel while spinning */
 .jr-ring.jr-spinning .jr-card::after {
     content: "";
     position: absolute;
@@ -891,7 +895,7 @@ button.jr-mui-button {
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Botón GIRAR + estado                                             */
+/* 6. SPIN button + status                                           */
 /* ------------------------------------------------------------------ */
 .jr-controls {
     flex: 0 0 auto;
@@ -1173,7 +1177,7 @@ button.jr-mui-button {
 }
 
 /* ------------------------------------------------------------------ */
-/* 8. Mensajes vacíos / error / carga                                  */
+/* 8. Empty / error / loading messages                                 */
 /* ------------------------------------------------------------------ */
 .jr-notice {
     position: absolute;
@@ -1229,7 +1233,7 @@ button.jr-mui-button {
     to { transform: rotate(360deg); }
 }
 
-/* Skeletons de los chips de género */
+/* Genre chip skeletons */
 .jr-skeleton {
     border-radius: 999px;
     background: linear-gradient(90deg, var(--jr-hover) 25%, var(--jr-focus) 37%, var(--jr-hover) 63%);
@@ -1272,7 +1276,7 @@ button.jr-mui-button {
 /* 9. Responsive                                                       */
 /* ------------------------------------------------------------------ */
 
-/* Tablet / móvil apaisado */
+/* Tablet / landscape mobile */
 @media (max-width: 900px) {
     .jr-hero {
         grid-template-columns: minmax(0, 1fr);
@@ -1300,7 +1304,7 @@ button.jr-mui-button {
     }
 }
 
-/* Móvil en vertical */
+/* Portrait mobile */
 @media (max-width: 560px) {
     .jr-top {
         padding-inline: .8rem;
@@ -1353,7 +1357,7 @@ button.jr-mui-button {
     }
 }
 
-/* Pantallas muy bajas (móvil apaisado): priorizamos la ruleta */
+/* Very short screens (landscape mobile): prioritize the roulette */
 @media (max-height: 460px) {
     .jr-filters {
         padding-block: .35rem;
@@ -1402,7 +1406,7 @@ button.jr-mui-button {
     }
 }
 
-/* Modo TV (Jellyfin en el salón): elementos más grandes y foco visible */
+/* TV mode (Jellyfin in the living room): larger elements and visible focus */
 .layout-tv .jr-root,
 .jr-root.jr-tv {
     --jr-card-w: 190px;

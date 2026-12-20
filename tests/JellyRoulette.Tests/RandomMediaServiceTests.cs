@@ -21,7 +21,7 @@ using Xunit;
 namespace JellyRoulette.Tests;
 
 /// <summary>
-/// Pruebas del motor de la ruleta. Verifican el contrato que el frontend asume:
+/// Tests for the roulette engine. Verifies the contract assumed by the frontend:
 /// filtros correctos, aleatoriedad uniforme y mapeo estable de los DTO.
 /// </summary>
 public class RandomMediaServiceTests
@@ -39,7 +39,7 @@ public class RandomMediaServiceTests
     private static Series NewSeries(string name = "Series")
         => new() { Id = Guid.NewGuid(), Name = name };
 
-    /// <summary>Registra qué consultas recibe GetItemsResult, en orden.</summary>
+    /// <summary>Records the queries received by GetItemsResult in order.</summary>
     private List<InternalItemsQuery> CaptureQueries(params QueryResult<BaseItem>[] results)
     {
         var captured = new List<InternalItemsQuery>();
@@ -93,7 +93,7 @@ public class RandomMediaServiceTests
         var movies = Enumerable.Range(0, 20).Select(i => (BaseItem)NewMovie("M" + i)).ToArray();
 
         var captured = CaptureQueries(
-            new QueryResult<BaseItem>(0, 500, []),           // 1ª llamada: solo recuento
+            new QueryResult<BaseItem>(0, 500, []),           // 1st call: count only
             new QueryResult<BaseItem>(10, 500, movies));     // 2ª llamada: la ventana
         StubDtos();
 
@@ -101,7 +101,7 @@ public class RandomMediaServiceTests
 
         Assert.Equal(2, captured.Count);
 
-        // La primera consulta no debe traer filas: solo contar.
+        // The first query must not return rows: count only.
         Assert.Equal(0, captured[0].Limit);
         Assert.True(captured[0].EnableTotalRecordCount);
 
@@ -223,12 +223,12 @@ public class RandomMediaServiceTests
         CreateService().Spin(null, new RouletteQueryOptions(null, null, null, null, null));
 
         var query = captured[0];
-        Assert.True(query.Recursive, "Sin Recursive la consulta solo miraría la raíz.");
+        Assert.True(query.Recursive, "Without Recursive, the query would only inspect the root.");
         Assert.Contains(BaseItemKind.Trailer, query.ExcludeItemTypes);
         Assert.Contains(BaseItemKind.BoxSet, query.ExcludeItemTypes);
-        Assert.False(query.IsVirtualItem!.Value, "Los elementos virtuales (no emitidos) no deben salir.");
-        Assert.True(query.DtoOptions.EnableImages, "Sin imágenes la ruleta no tiene pósters.");
-        Assert.True(query.DtoOptions.EnableUserData, "Sin UserData no sabemos si está vista.");
+        Assert.False(query.IsVirtualItem!.Value, "Virtual (unaired) items must not be returned.");
+        Assert.True(query.DtoOptions.EnableImages, "Without images, the roulette has no posters.");
+        Assert.True(query.DtoOptions.EnableUserData, "Without UserData, we cannot tell if an item is watched.");
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public class RandomMediaServiceTests
     [Fact]
     public void Spin_KnownLibrary_ScopesTheQueryToThatFolder()
     {
-        var folder = new MediaBrowser.Controller.Entities.Folder { Id = Guid.NewGuid(), Name = "Películas" };
+        var folder = new MediaBrowser.Controller.Entities.Folder { Id = Guid.NewGuid(), Name = "Movies" };
         _libraryManager.GetItemById(folder.Id).Returns(folder);
 
         var captured = CaptureQueries(new QueryResult<BaseItem>(0, 0, []));
@@ -275,15 +275,15 @@ public class RandomMediaServiceTests
         var fill = Enumerable.Range(0, 3).Select(i => (BaseItem)NewMovie("B" + i)).ToArray();
 
         CaptureQueries(
-            new QueryResult<BaseItem>(0, 30, []),            // recuento
-            new QueryResult<BaseItem>(28, 30, first),        // ventana corta (solo 2 de 5)
-            new QueryResult<BaseItem>(0, 30, fill));         // relleno desde el inicio
+            new QueryResult<BaseItem>(0, 30, []),            // count
+            new QueryResult<BaseItem>(28, 30, first),        // short window (only 2 of 5)
+            new QueryResult<BaseItem>(0, 30, fill));         // fill from start
         StubDtos();
 
         var result = CreateService().Spin(null, new RouletteQueryOptions(null, null, null, null, 5));
 
         Assert.NotNull(result.Winner);
-        // 2 de la ventana + 3 del relleno = 5, sin duplicados.
+        // 2 from the window + 3 from the fill = 5, with no duplicates.
         Assert.Equal(5, result.Candidates.Count + 1);
         Assert.Equal(5, result.Candidates.Select(c => c.Id).Append(result.Winner!.Id).Distinct().Count());
     }
@@ -304,8 +304,8 @@ public class RandomMediaServiceTests
 
         var genres = CreateService().GetGenres(null, null, null, 40);
 
-        Assert.Equal(2, genres.Count);                        // el género vacío se descarta
-        Assert.Equal("Comedy", genres[0].Name);               // el más numeroso primero
+        Assert.Equal(2, genres.Count);                        // empty genre is discarded
+        Assert.Equal("Comedy", genres[0].Name);               // most populated first
         Assert.Equal(95, genres[0].TotalCount);
         Assert.Equal(90, genres[0].MovieCount);
         Assert.Equal("Horror", genres[1].Name);
@@ -479,7 +479,7 @@ public class RandomMediaServiceTests
         Assert.True(winner.Played);
         Assert.True(winner.IsFavorite);
         Assert.Equal(["Science Fiction", "Thriller"], winner.Genres);
-        Assert.True(winner.Overview!.Length <= 600, "La sinopsis debe llegar recortada al móvil.");
+        Assert.True(winner.Overview!.Length <= 600, "Overview must be trimmed for mobile.");
     }
 
     [Fact]

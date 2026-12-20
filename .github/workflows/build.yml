@@ -88,11 +88,6 @@ jobs:
             sdk: '10.0.x'
             zip: 'jellyroulette_12.zip'
             abi: '12.0.0.0'
-          - target: 'jf10'
-            label: 'jellyfin-10.11'
-            sdk: '9.0.x'
-            zip: 'jellyroulette_10.11.zip'
-            abi: '10.11.0.0'
 
     steps:
       - uses: actions/checkout@v7
@@ -210,13 +205,7 @@ jobs:
             echo "--- $out ---"; cat "$out"
           }
 
-          # One manifest PER Jellyfin branch. They cannot be mixed in the same
-          # file: the server filter is `targetAbi <= serverVersion` (a minimum,
-          # not an exact match). A 12.x server would also see the 10.11 entry
-          # and, having the same version, could install the .NET 9 DLL, which
-          # fails to load on .NET 10.
           make_manifest dist/manifest.json        jellyroulette_12.zip     12.0.0.0
-          make_manifest dist/manifest-10.11.json  jellyroulette_10.11.zip  10.11.0.0
 
       - name: 'Create release'
         uses: softprops/action-gh-release@v3
@@ -224,9 +213,7 @@ jobs:
           name: 'JellyRoulette ${{ github.ref_name }}'
           files: |
             dist/jellyroulette_12.zip
-            dist/jellyroulette_10.11.zip
             dist/manifest.json
-            dist/manifest-10.11.json
           generate_release_notes: true
           draft: false
           prerelease: false
@@ -242,8 +229,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
-          cp dist/manifest.json dist/manifest-10.11.json .
-          git add manifest.json manifest-10.11.json
+          cp dist/manifest.json .
+          git add manifest.json
           if git diff --cached --quiet; then
             echo "Manifests were already up to date."
           else

@@ -7,7 +7,7 @@ namespace Jellyfin.Plugin.JellyRoulette.Controllers
 {
     [Route("JellyRoulette/Translations")]
     [ApiController]
-    [AllowAnonymous] // Permitimos acceso anónimo porque solo devuelve textos estáticos, no datos privados
+    [AllowAnonymous] // Anonymous access allowed because it only returns static UI strings, no private data
     public class TranslationsController : ControllerBase
     {
         [HttpGet]

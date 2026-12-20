@@ -9,16 +9,16 @@ using Xunit;
 namespace JellyRoulette.Tests;
 
 /// <summary>
-/// Pruebas del middleware que inyecta el &lt;script&gt; en /web/index.html.
-/// Es la pieza más delicada del plugin: si se equivoca, la web de Jellyfin deja
-/// de cargar. Aquí comprobamos que inyecta, que es idempotente, que ignora lo que
-/// no debe tocar, que respeta un PathBase y que nunca se traga un error ajeno.
+/// Tests for the middleware that injects &lt;script&gt; into /web/index.html.
+/// This is the most delicate piece of the plugin: if it breaks, Jellyfin's web UI
+/// fails to load. Here we verify injection, idempotency, ignored routes,
+/// PathBase handling, and that downstream errors are never swallowed.
 /// </summary>
 public class UiInjectionStartupFilterTests
 {
     /// <summary>
-    /// Construye un pipeline real de ASP.NET Core con nuestro filtro por delante
-    /// de un manejador terminal configurable, y ejecuta una petición contra él.
+    /// Builds an ASP.NET Core pipeline with our filter in front of a configurable
+    /// terminal handler and executes a request against it.
     /// </summary>
     private static async Task<HttpContext> RunAsync(
         string path,
@@ -39,7 +39,7 @@ public class UiInjectionStartupFilterTests
             {
                 if (downstreamThrows)
                 {
-                    throw new InvalidOperationException("fallo simulado aguas abajo");
+                    throw new InvalidOperationException("simulated downstream failure");
                 }
 
                 context.Response.StatusCode = statusCode;
@@ -85,7 +85,7 @@ public class UiInjectionStartupFilterTests
         Assert.Contains("/JellyRoulette/loader.js", body, StringComparison.Ordinal);
         Assert.Contains("<!--JellyRoulette:injected-->", body, StringComparison.Ordinal);
 
-        // Debe ir JUSTO antes de </body>, no en cualquier sitio.
+        // Must be placed RIGHT before </body>, not anywhere else.
         var scriptAt = body.IndexOf("/JellyRoulette/loader.js", StringComparison.Ordinal);
         var bodyCloseAt = body.LastIndexOf("</body>", StringComparison.Ordinal);
         Assert.True(scriptAt < bodyCloseAt, "El script debe ir antes de </body>.");

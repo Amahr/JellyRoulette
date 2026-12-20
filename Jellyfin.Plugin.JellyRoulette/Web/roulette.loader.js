@@ -1,26 +1,26 @@
 /* =========================================================================
    JellyRoulette — loader.js
    =========================================================================
-   Este es el ÚNICO archivo que el middleware inserta en /web/index.html
-   (como <script defer src=".../JellyRoulette/loader.js">).
+   This is the ONLY file the middleware injects into /web/index.html
+   (as <script defer src=".../JellyRoulette/loader.js">).
 
-   Su trabajo es pequeño y deliberadamente aburrido:
-     1. Averiguar la URL base del plugin (para respetar instalaciones bajo
-        una subcarpeta, p. ej. https://srv/jellyfin/web/).
-     2. Inyectar la hoja de estilos.
-     3. Esperar a que haya una sesión iniciada (no hacemos nada en la pantalla
-        de login, donde no existe ApiClient).
-     4. Cargar roulette.js (diferido: no ralentiza el arranque de Jellyfin).
-     5. Colocar los puntos de entrada (botón de cabecera / cajón / botón
-        flotante) y VOLVER a colocarlos cuando React re-renderice el DOM.
+   Its job is small and intentionally boring:
+     1. Detect the plugin base URL (to support subpath installations, e.g.
+        https://srv/jellyfin/web/).
+     2. Inject the stylesheet.
+     3. Wait for an active user session (do nothing on the login screen,
+        where ApiClient does not exist).
+     4. Lazy-load roulette.js (deferred so it never slows Jellyfin startup).
+     5. Insert entry points (header button / drawer link / floating button)
+        and re-insert them whenever React re-renders the DOM.
 
-   Todo está envuelto en un IIFE con try/catch: si algo falla, Jellyfin sigue
-   funcionando exactamente igual que sin el plugin.
+   Everything is wrapped in an IIFE with try/catch: if anything fails,
+   Jellyfin continues working exactly as it would without the plugin.
    ========================================================================= */
 (function () {
     'use strict';
 
-    /* Idempotencia: si por lo que sea el script se carga dos veces, salimos. */
+    /* Idempotency guard: if the script is somehow loaded twice, exit. */
     if (window.__jellyRouletteBooted) {
         return;
     }
@@ -29,10 +29,10 @@
     var LOG_PREFIX = '[JellyRoulette]';
 
     /* ------------------------------------------------------------------
-       1) URL base del plugin
+       1) Plugin base URL
        ------------------------------------------------------------------ */
     function detectBase() {
-        // currentScript existe durante la ejecución de scripts clásicos (incluso defer).
+        // currentScript is available during execution of classic scripts (including defer).
         var src = document.currentScript && document.currentScript.src;
 
         if (!src) {
@@ -46,19 +46,18 @@
         }
 
         if (src) {
-            // El middleware genera la URL como /JellyRoulette/loader.js?v=<versión del plugin>,
-            // así que de aquí sacamos la versión exacta sin esperar a /Info. Esto evita una
-            // carrera: sin ello, el CSS y el JS se pedirían con ?v=1 y luego con ?v=1.0.1,
-            // descargándose dos veces.
+            // The middleware builds the URL as /JellyRoulette/loader.js?v=<plugin version>,
+            // so we extract the exact version here without waiting for /Info. This avoids
+            // a race where CSS and JS would be requested with ?v=1 and then ?v=1.0.1.
             var m = /[?&]v=([^&#]+)/.exec(src);
             if (m) {
                 try { JR_VERSION_FROM_URL = decodeURIComponent(m[1]); } catch (e) { /* ignorable */ }
             }
-            // Recortamos "/loader.js" (y el ?v=x.y.z) para quedarnos con la carpeta.
+            // Strip "/loader.js" (and ?v=x.y.z) to keep the base folder.
             return src.split('?')[0].replace(/\/loader\.js$/, '');
         }
 
-        // Respaldo: misma carpeta donde está la web + /JellyRoulette
+        // Fallback: same origin/base path as the web client + /JellyRoulette
         var loc = window.location;
         var pathBase = loc.pathname.replace(/\/web\/?(index\.html)?$/, '');
         return loc.origin + pathBase + '/JellyRoulette';
@@ -67,16 +66,16 @@
     var JR_VERSION_FROM_URL = null;
     var BASE = detectBase();
 
-    /* Espacio de nombres compartido con roulette.js */
+    /* Shared namespace with roulette.js */
     var JR = (window.JellyRoulette = window.JellyRoulette || {});
     JR.base = BASE;
     JR.ready = JR.ready || false;
-    // La versión exacta del plugin viaja en nuestra propia URL (?v=), puesta por el
-    // middleware. Se usa como cache-buster de roulette.css y roulette.js.
+    // Exact plugin version comes from our own URL (?v=), set by the middleware.
+    // Used as cache-buster for roulette.css and roulette.js.
     JR.version = JR_VERSION_FROM_URL || JR.version || '1';
 
     /* ------------------------------------------------------------------
-       2) Utilidades mínimas
+       2) Minimal utilities
        ------------------------------------------------------------------ */
     function log() {
         if (window.console && console.info) {
@@ -90,7 +89,7 @@
         }
     }
 
-    /** Devuelve el ApiClient de Jellyfin si existe (o null). */
+    /** Returns Jellyfin's ApiClient if available, or null. */
     function apiClient() {
         if (window.ApiClient && typeof window.ApiClient.accessToken === 'function') {
             return window.ApiClient;
@@ -106,7 +105,7 @@
         return null;
     }
 
-    /** ¿Hay sesión iniciada? */
+    /** Is a user session active? */
     function isLoggedIn() {
         var c = apiClient();
         if (!c) {
@@ -122,7 +121,7 @@
     JR.getApiClient = apiClient;
 
     /* ------------------------------------------------------------------
-       3) Inyección de CSS (una sola vez)
+       3) CSS injection (once)
        ------------------------------------------------------------------ */
     function injectStyles() {
         if (document.getElementById('jr-styles')) {
@@ -133,12 +132,12 @@
         link.rel = 'stylesheet';
         link.type = 'text/css';
         link.href = BASE + '/roulette.css?v=' + encodeURIComponent(JR.version || '1');
-        // El CSS no bloquea nada y no depende del orden de carga de Jellyfin.
+        // CSS is non-blocking and independent of Jellyfin's script load order.
         (document.head || document.documentElement).appendChild(link);
     }
 
     /* ------------------------------------------------------------------
-       4) Carga diferida de la interfaz (roulette.js)
+       4) Lazy loading of the UI (roulette.js)
        ------------------------------------------------------------------ */
     var uiLoading = false;
 
@@ -158,12 +157,12 @@
         s.onload = function () {
             JR.uiLoaded = true;
             uiLoading = false;
-            log('interfaz cargada');
+            log('UI loaded');
             if (callback) callback();
         };
         s.onerror = function () {
             uiLoading = false;
-            warn('no se pudo cargar roulette.js desde', s.src);
+            warn('failed to load roulette.js from', s.src);
         };
         document.body.appendChild(s);
     }
@@ -173,13 +172,13 @@
     };
 
     /* ------------------------------------------------------------------
-       5) Puntos de entrada en la interfaz de Jellyfin
+       5) Jellyfin UI entry points
        ------------------------------------------------------------------
-       Jellyfin 12 tiene dos layouts conviviendo:
-         · "moderno" (React + MUI)  → <header class="MuiAppBar-root"> .MuiToolbar-root
-         · "clásico" (legacy)       → <div class="skinHeader"> .headerRight
-       Probamos ambos y nos quedamos con el primero que exista. Un
-       MutationObserver vuelve a intentarlo cuando React sustituye el DOM.
+       Jellyfin 12 has two layouts coexisting:
+         · "modern" (React + MUI) -> <header class="MuiAppBar-root"> .MuiToolbar-root
+         · "legacy"               -> <div class="skinHeader"> .headerRight
+       We try both and use whichever exists. A MutationObserver re-applies
+       them whenever React replaces the DOM.
        ------------------------------------------------------------------ */
 
     var DICE_SVG =
@@ -203,14 +202,14 @@
 
     JR.openFromAnywhere = openRoulette;
 
-    /** Crea un botón de cabecera con el aspecto nativo de cada layout. */
+    /** Creates a header button matching the native look of each layout. */
     function makeHeaderButton(kind) {
         var btn = null;
 
         if (kind === 'legacy') {
-            // En el layout clásico Jellyfin usa <button is="paper-icon-button-light">,
-            // un "customized built-in element". Si el navegador lo soporta, lo creamos
-            // así para heredar exactamente el mismo hover/focus que el resto de botones.
+            // In the legacy layout Jellyfin uses <button is="paper-icon-button-light">,
+            // a customized built-in element. If supported, create it that way so it
+            // inherits the exact same hover/focus styling as the other buttons.
             try {
                 btn = document.createElement('button', { is: 'paper-icon-button-light' });
             } catch (e) {
@@ -249,7 +248,7 @@
         return btn;
     }
 
-    /** Botón flotante (respaldo universal, sobre todo en móvil). */
+    /** Floating action button (universal fallback, especially on mobile). */
     function makeFab() {
         var fab = document.createElement('button');
         fab.type = 'button';
@@ -262,7 +261,7 @@
         return fab;
     }
 
-    /** Enlace para el cajón de navegación clásico. */
+    /** Link for the legacy navigation drawer. */
     function makeDrawerLink() {
         var a = document.createElement('a');
         a.className = 'navMenuOption lnkMediaFolder jr-drawer-link jr-root';
@@ -273,7 +272,7 @@
         a.addEventListener('click', function (ev) {
             ev.preventDefault();
             openRoulette();
-            // Cierra el cajón como lo haría un enlace nativo.
+            // Close the drawer like a native link would.
             var closeBtn = document.querySelector('.mainDrawer .btnCloseDrawer');
             if (closeBtn) closeBtn.click();
             document.body.classList.remove('drawer-open');
@@ -281,38 +280,56 @@
         return a;
     }
 
+    function isLeftOrBrandElement(node) {
+        if (!node || node.nodeType !== 1) return true;
+        if (node.tagName === 'BUTTON' || node.tagName === 'A') return true;
+        if (node.matches('.nav, nav, .menu, .headerLeft, .pageTitleWithLogo')) return true;
+        return node.querySelector('img, .pageTitleWithLogo, a[href="#/home"], a[href*="home"]') !== null;
+    }
+
     /**
-     * Una "receta" = cómo encontrar un anclaje y qué meter ahí.
-     * Cada receta es idempotente: si ya colocamos nuestro elemento, no toca nada.
+     * A "recipe" describes how to find an anchor and where to insert our element.
+     * Every recipe is idempotent: if our element is already present, nothing changes.
      */
     var recipes = [
         {
-            // Layout moderno (MUI) → caja derecha de la barra de herramientas
+            // Modern layout (MUI) -> leftmost icon of the right-side toolbar action group
             id: 'mui-toolbar',
             find: function () {
                 var toolbar = document.querySelector('.MuiAppBar-root .MuiToolbar-root');
                 if (!toolbar) return null;
-                // La caja que agrupa los botones de la derecha es la penúltima hija.
                 var kids = toolbar.children;
-                var anchor = kids.length >= 2 ? kids[kids.length - 2] : toolbar;
-                return { anchor: anchor, scope: toolbar, first: true };
+                if (kids.length < 2) return null;
+
+                var last = kids[kids.length - 1];
+                var prev = kids.length >= 3 ? kids[kids.length - 2] : null;
+
+                if (!isLeftOrBrandElement(last) && last.querySelectorAll('button, [role="button"]').length >= 2) {
+                    return { anchor: last, scope: toolbar, first: true };
+                }
+                if (prev && !isLeftOrBrandElement(prev)) {
+                    return { anchor: prev, scope: toolbar, first: true };
+                }
+                if (!isLeftOrBrandElement(last)) {
+                    return { anchor: last, scope: toolbar, first: true };
+                }
+                return null;
             },
             create: function () { return makeHeaderButton('mui'); }
         },
         {
-            // Layout clásico → zona derecha de la cabecera
+            // Legacy layout -> leftmost icon of .headerRight
             id: 'legacy-header',
             find: function () {
                 var header = document.querySelector('.skinHeader');
                 var right = header && header.querySelector('.headerRight');
                 if (!right) return null;
-                var search = right.querySelector('.headerSearchButton');
-                return { anchor: right, scope: header, before: search || null };
+                return { anchor: right, scope: header, first: true };
             },
             create: function () { return makeHeaderButton('legacy'); }
         },
         {
-            // Cajón de navegación clásico
+            // Legacy navigation drawer
             id: 'legacy-drawer',
             find: function () {
                 var drawer = document.querySelector('.mainDrawer .drawerContent, .mainDrawer');
@@ -324,7 +341,7 @@
             create: makeDrawerLink
         },
         {
-            // Cajón moderno (solo se renderiza en pantallas pequeñas)
+            // Modern drawer (only rendered on small screens)
             id: 'mui-drawer',
             find: function () {
                 var list = document.querySelector('.MuiDrawer-root .MuiList-root');
@@ -376,7 +393,7 @@
                 entryPoints.push(el);
                 placedAny = true;
             } catch (e) {
-                warn('fallo al inyectar el punto de entrada', recipe.id, e);
+                warn('failed to inject entry point', recipe.id, e);
             }
         }
 
@@ -384,7 +401,7 @@
     }
 
     function ensureFab(force) {
-        // JR.config llega de GET /JellyRoulette/Info (ajuste «Botón flotante»).
+        // JR.config comes from GET /JellyRoulette/Info ("Floating button" setting).
         var mode = (JR.config && JR.config.floatingButton) || 'Auto';
         if (force === true) {
             mode = 'Always';
@@ -402,8 +419,8 @@
         }
 
         if (mode === 'Auto') {
-            // En pantallas pequeñas el FAB es la vía más cómoda; en escritorio solo
-            // lo sacamos si no conseguimos colocar el botón en la cabecera.
+            // On small screens the FAB is the most convenient entry point; on desktop
+            // we only show it if we could not place the button in the header.
             var isSmall = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
             if (!isSmall && entryPoints.length > 0) {
                 return;
@@ -413,8 +430,8 @@
         document.body.appendChild(makeFab());
     }
 
-    /* Observador: React reconstruye la cabecera al navegar, así que reintentamos.
-       Usamos "childList + subtree" pero con un throttle para no gastar CPU. */
+    /* Observer: React rebuilds the header on navigation, so we re-apply.
+       Uses childList + subtree throttled with rAF to avoid wasting CPU. */
     var pending = false;
     var scheduled = false;
 
@@ -426,14 +443,13 @@
             scheduled = false;
             if (!pending) return;
             pending = false;
-            // Guardia barata: si el documento ya no es utilizable (p. ej. navegación
-            // en curso), no tocamos nada.
+            // Cheap guard: if the document is no longer usable (e.g. mid-navigation), skip.
             if (!document || !document.body || !document.body.isConnected) return;
             try {
                 applyRecipes();
                 ensureFab();
             } catch (e) {
-                /* nunca romper la web */
+                /* never break the web UI */
             }
         });
     }
@@ -446,16 +462,16 @@
             observer = new MutationObserver(scheduleApply);
             observer.observe(document.body, { childList: true, subtree: true });
         } catch (e) {
-            warn('MutationObserver no disponible', e);
+            warn('MutationObserver unavailable', e);
         }
     }
 
     /* ------------------------------------------------------------------
-       6) Atajo de teclado (Ctrl/⌘ + Shift + J)
+       6) Keyboard shortcut (Ctrl/⌘ + Shift + J)
        ------------------------------------------------------------------ */
     function bindShortcut() {
         document.addEventListener('keydown', function (ev) {
-            // Evitamos robar atajos dentro de campos de texto.
+            // Do not hijack shortcuts inside text inputs.
             var t = ev.target;
             if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
                 return;
@@ -468,7 +484,7 @@
     }
 
     /* ------------------------------------------------------------------
-       7) Arranque
+       7) Boot
        ------------------------------------------------------------------ */
     function boot() {
         injectStyles();
@@ -479,12 +495,12 @@
         ensureFab(false);
 
         if (!ok) {
-            // No encontramos cabecera conocida (p. ej. un tema muy custom):
-            // el FAB garantiza que el plugin siga siendo accesible.
+            // No known header found (e.g. a heavily customized theme):
+            // the FAB guarantees the plugin remains accessible.
             ensureFab(true);
         }
 
-        // Refresco periódico barato por si React tarda en montar la cabecera.
+        // Cheap periodic refresh in case React takes a moment to mount the header.
         var tries = 0;
         var timer = window.setInterval(function () {
             tries++;
@@ -495,8 +511,8 @@
             }
         }, 500);
 
-        // Precargamos la interfaz cuando el navegador está ocioso: abrir la
-        // ruleta será instantáneo sin penalizar el arranque de Jellyfin.
+        // Preload the UI while the browser is idle so opening the roulette
+        // is instant without penalizing Jellyfin startup.
         var prewarm = function () { loadUi(null); };
         if (window.requestIdleCallback) {
             window.requestIdleCallback(prewarm, { timeout: 6000 });
@@ -510,8 +526,8 @@
     }
 
     /**
-     * Lee los ajustes del plugin desde el servidor para que lo que configures en
-     * Panel → Plugins → JellyRoulette se note en la web sin recompilar nada.
+     * Fetches plugin settings from the server so changes made in
+     * Dashboard -> Plugins -> JellyRoulette take effect without rebuilding.
      */
     function loadConfig() {
         var c = apiClient();
@@ -535,7 +551,7 @@
             applyRecipes();
             ensureFab();
         }).catch(function (err) {
-            warn('no se pudieron leer los ajustes del plugin', err);
+            warn('failed to read plugin settings', err);
         });
     }
 
@@ -545,7 +561,7 @@
             return;
         }
 
-        // Escuchamos el evento de Jellyfin si está disponible…
+        // Listen for Jellyfin's sign-in event if available...
         var sc = window.ServerConnections;
         if (window.Events && sc && window.Events.on) {
             try {
@@ -555,8 +571,8 @@
             } catch (e) { /* ignorable */ }
         }
 
-        // …y además sondeamos por si acaso (la pantalla de login no emite eventos
-        // si el usuario ya tenía sesión guardada).
+        // ...and also poll just in case (the login screen may not emit events
+        // if the user already had a saved session).
         var attempts = 0;
         var poll = window.setInterval(function () {
             attempts++;
@@ -564,7 +580,7 @@
                 window.clearInterval(poll);
                 boot();
             } else if (attempts > 600) {
-                // ~5 minutos sin sesión: dejamos de molestar.
+                // ~5 minutes with no session: stop polling.
                 window.clearInterval(poll);
             }
         }, 500);
@@ -577,6 +593,6 @@
             waitForSession();
         }
     } catch (e) {
-        warn('error durante el arranque', e);
+        warn('error during startup', e);
     }
 })();

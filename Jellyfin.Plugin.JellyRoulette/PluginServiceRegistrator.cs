@@ -8,15 +8,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Jellyfin.Plugin.JellyRoulette;
 
 /// <summary>
-/// Punto de enganche con el contenedor de dependencias de Jellyfin.
+/// Hook into Jellyfin's dependency injection container.
 /// </summary>
 /// <remarks>
-/// Jellyfin busca en el ensamblado del plugin una clase que implemente
-/// <see cref="IPluginServiceRegistrator"/> y la invoca al arrancar (debe tener
-/// constructor sin parámetros). Aquí registramos:
+/// Jellyfin scans the plugin assembly for a class implementing
+/// <see cref="IPluginServiceRegistrator"/> and invokes it on startup (must have a
+/// parameterless constructor). Here we register:
 /// <list type="bullet">
-///   <item><description><see cref="Services.IRandomMediaService"/> → para que el controlador lo reciba inyectado.</description></item>
-///   <item><description><see cref="Services.UiInjectionStartupFilter"/> → el middleware que añade nuestro botón a la web.</description></item>
+///   <item><description><see cref="Services.IRandomMediaService"/> -> injected into the controller.</description></item>
+///   <item><description><see cref="Services.UiInjectionStartupFilter"/> -> middleware that injects our web entry point.</description></item>
 /// </list>
 /// </remarks>
 public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
@@ -26,8 +26,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddSingleton<Services.IRandomMediaService, Services.RandomMediaService>();
 
-        // IStartupFilter es el mecanismo estándar de ASP.NET Core para añadir middleware
-        // al principio del pipeline sin tocar el código del servidor.
+        // IStartupFilter is the standard ASP.NET Core mechanism to prepend middleware
+        // to the pipeline without modifying server code.
         serviceCollection.AddSingleton<IStartupFilter, Services.UiInjectionStartupFilter>();
     }
 }

@@ -147,7 +147,7 @@ def check_guid() -> None:
         check(bool(m) and m.group(1).lower() == guid, f"{rel} matches",
               m.group(1) if m else "not found")
 
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         p = ROOT / mf
         if not p.exists():
             continue
@@ -195,7 +195,7 @@ def check_embedded_resources() -> None:
 def check_manifests() -> None:
     print("\n[6] Manifest schema and URLs")
     guid = expected_guid()
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         p = ROOT / mf
         if not p.exists():
             fail(f"{mf} does not exist")
@@ -238,7 +238,7 @@ def check_manifests() -> None:
 
     # The two branches cannot share a targetAbi
     abis = []
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         p = ROOT / mf
         if p.exists():
             abis.append(json.loads(p.read_text(encoding="utf-8"))[0]["versions"][0]["targetAbi"])
@@ -254,7 +254,7 @@ def check_version_consistency() -> None:
         return
     ver = m.group(1)
     ok(f"Directory.Build.props → {ver}")
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         p = ROOT / mf
         if not p.exists():
             continue
@@ -344,7 +344,7 @@ def mode_release(tag: str, repo: str) -> int:
     base = f"https://github.com/{repo}/releases/download/{tag}"
     raw = f"https://raw.githubusercontent.com/{repo}/main"
 
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         print(f"\n--- {mf} ---")
 
         # 1) The manifest served by raw.githubusercontent (what the user adds)
@@ -409,7 +409,7 @@ def mode_release(tag: str, repo: str) -> int:
 
     # 7) Published manifest in the release and on main must be identical
     print("\n--- release ↔ main consistency ---")
-    for mf in ("manifest.json", "manifest-10.11.json"):
+    for mf in ("manifest.json",):
         try:
             a = json.loads(download(f"{raw}/{mf}?cb={tag}").decode("utf-8"))
             b = json.loads(download(f"{base}/{mf}").decode("utf-8"))

@@ -1,16 +1,16 @@
 /**
- * Prueba de humo del frontend de JellyRoulette en un DOM simulado (jsdom).
- * No sustituye a probarlo en Jellyfin de verdad, pero verifica que:
- *   - el loader inyecta los puntos de entrada en los dos layouts,
- *   - el overlay se construye y se abre,
- *   - los filtros se pintan desde la API simulada,
- *   - una tirada termina con el ganador EXACTAMENTE delante de la aguja.
+ * Frontend smoke test for JellyRoulette in a simulated DOM (jsdom).
+ * Does not replace testing in a real Jellyfin server, but verifies that:
+ *   - the loader injects entry points in both layouts,
+ *   - the overlay builds and opens,
+ *   - filters render from the mocked API,
+ *   - a spin stops with the winner EXACTLY in front of the pointer.
  */
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-// Resuelto desde la ubicación de este archivo: funciona desde cualquier cwd.
+// Resolved relative to this file so it works from any cwd.
 const WEB = path.resolve(__dirname, '..', '..', 'Jellyfin.Plugin.JellyRoulette', 'Web');
 const loaderSrc = fs.readFileSync(path.join(WEB, 'roulette.loader.js'), 'utf8');
 const uiSrc = fs.readFileSync(path.join(WEB, 'roulette.js'), 'utf8');
@@ -35,8 +35,8 @@ function makeDom(layout, mobile) {
         pretendToBeVisual: true,
         runScripts: 'outside-only'
     });
-    // Simulamos un navegador en español: la suite afirma textos en español
-    // y la detección de idioma del plugin lee navigator.language.
+    // Simulate a Spanish browser: this suite asserts Spanish UI strings
+    // and the plugin's language detection reads navigator.language.
     Object.defineProperty(dom.window.Navigator.prototype, 'language', {
         get: function () { return 'es-ES'; },
         configurable: true
@@ -44,7 +44,7 @@ function makeDom(layout, mobile) {
 
     const w = dom.window;
 
-    // jsdom no aplica media queries reales: las simulamos para probar el modo móvil.
+    // jsdom does not evaluate real media queries: mock them to test mobile mode.
     w.matchMedia = (query) => ({
         media: query,
         matches: !!mobile && /max-width:\s*700px/.test(query),
@@ -52,15 +52,15 @@ function makeDom(layout, mobile) {
         addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; }
     });
 
-    // --- ApiClient falso, con el mismo contrato que usa el plugin ---
+    // --- Mock ApiClient matching the contract used by the plugin ---
     const ITEMS = [];
     for (let i = 0; i < 40; i++) {
         ITEMS.push({
             id: 'item-' + i,
-            name: 'Película ' + i,
+            name: 'Movie ' + i,
             type: i % 3 === 0 ? 'Series' : 'Movie',
             year: 1990 + (i % 35),
-            overview: 'Sinopsis de prueba número ' + i,
+            overview: 'Mock overview number ' + i,
             genres: ['Horror', 'Comedy'],
             communityRating: 5 + (i % 5),
             officialRating: 'PG-13',
@@ -78,8 +78,8 @@ function makeDom(layout, mobile) {
     ];
 
     const LIBS = [
-        { id: 'lib-movies', name: 'Películas', collectionType: 'movies' },
-        { id: 'lib-music', name: 'Música', collectionType: 'music' }
+        { id: 'lib-movies', name: 'Movies', collectionType: 'movies' },
+        { id: 'lib-music', name: 'Music', collectionType: 'music' }
     ];
 
     w.__calls = [];
@@ -146,52 +146,52 @@ function makeDom(layout, mobile) {
 }
 
 async function run(layout, mobile) {
-    console.log('\n=== Layout: ' + layout + (mobile ? ' (móvil)' : ' (escritorio)') + ' ===');
+    console.log('\n=== Layout: ' + layout + (mobile ? ' (mobile)' : ' (desktop)') + ' ===');
     const dom = makeDom(layout, mobile);
     const w = dom.window;
 
     w.eval(loaderSrc);
-    // El loader sondea la sesión; le damos tiempo.
+    // The loader polls for an active session; give it time.
     await new Promise((r) => setTimeout(r, 1200));
 
-    check('loader arrancó', !!w.JellyRoulette && !!w.JellyRoulette.base, JSON.stringify(w.JellyRoulette && w.JellyRoulette.base));
-    check('CSS inyectado', !!w.document.getElementById('jr-styles'));
+    check('loader booted', !!w.JellyRoulette && !!w.JellyRoulette.base, JSON.stringify(w.JellyRoulette && w.JellyRoulette.base));
+    check('CSS injected', !!w.document.getElementById('jr-styles'));
 
     const entry = w.document.querySelector('.jr-header-button');
-    check('botón de cabecera inyectado', !!entry);
+    check('header button injected', !!entry);
     const entrySvg = entry && entry.querySelector('svg');
-    check('icono SVG de cabecera con dimensiones explícitas (24×24)',
+    check('header SVG icon has explicit dimensions (24x24)',
         !!entrySvg && entrySvg.getAttribute('width') === '24' && entrySvg.getAttribute('height') === '24');
     const drawerLink = w.document.querySelector('.jr-drawer-link');
-    check('enlace en el cajón de navegación', layout === 'legacy' ? !!drawerLink : true);
+    check('drawer navigation link', layout === 'legacy' ? !!drawerLink : true);
 
-    // Precarga de la interfaz
+    // Preload UI
     await new Promise((r) => setTimeout(r, 1200));
     w.eval(uiSrc);
-    check('interfaz cargada', w.JellyRoulette.uiLoaded === true);
-    check('sin fuga de globales i18n (window.t / window.initI18n)',
+    check('UI loaded', w.JellyRoulette.uiLoaded === true);
+    check('no i18n globals leaked (window.t / window.initI18n)',
         typeof w.t === 'undefined' && typeof w.initI18n === 'undefined');
 
     w.JellyRoulette.open();
     await new Promise((r) => setTimeout(r, 600));
 
     const overlay = w.document.getElementById('jr-overlay');
-    check('overlay abierto', !!overlay && overlay.dataset.open === 'true');
+    check('overlay opened', !!overlay && overlay.dataset.open === 'true');
     const pointerSvg = overlay && overlay.querySelector('.jr-pointer svg.jr-arrowhead-svg');
     const pointerGrads = pointerSvg ? pointerSvg.querySelectorAll('defs linearGradient').length : 0;
-    check('puntero SVG de punta de flecha dorada con gradientes', !!pointerSvg && pointerGrads >= 3,
+    check('golden arrowhead SVG pointer with gradients', !!pointerSvg && pointerGrads >= 3,
         'grads=' + pointerGrads);
-    check('tema muestreado usa --jr-sampled-* sin pisar --jr-accent',
+    check('sampled theme uses --jr-sampled-* without overriding --jr-accent',
         !overlay.style.getPropertyValue('--jr-accent') && !!overlay.style.getPropertyValue('--jr-sampled-accent'));
 
     const chips = overlay.querySelectorAll('.jr-chip');
-    check('chips de género pintados (4 = Todo + 3)', chips.length === 4, 'obtenidos: ' + chips.length);
-    check('género traducido a español', /Terror/.test(chips[1].textContent), chips[1].textContent);
+    check('genre chips rendered (4 = All + 3)', chips.length === 4, 'got: ' + chips.length);
+    check('genre translated to Spanish', /Terror/.test(chips[1].textContent), chips[1].textContent);
 
     const libOptions = overlay.querySelectorAll('#jr-filter-library option');
-    check('bibliotecas filtradas (Todas + Películas)', libOptions.length === 2, 'obtenidas: ' + libOptions.length);
+    check('libraries filtered (All + Movies)', libOptions.length === 2, 'got: ' + libOptions.length);
 
-    // Seleccionamos un género y comprobamos que viaja en la petición
+    // Select a genre and verify it is sent in the request
     chips[1].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 300));
 
@@ -199,15 +199,15 @@ async function run(layout, mobile) {
     await new Promise((r) => setTimeout(r, 3500));
 
     const spinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop();
-    check('la tirada envió el género seleccionado', /genres=Horror/.test(spinCall || ''), spinCall);
+    check('spin sent the selected genre', /genres=Horror/.test(spinCall || ''), spinCall);
 
     const result = w.document.getElementById('jr-result');
-    check('ficha de resultado visible', result.dataset.show === 'true');
+    check('result card visible', result.dataset.show === 'true');
 
     const title = result.querySelector('.jr-hero-title');
-    check('título del ganador', title && title.textContent === 'Película 7', title && title.textContent);
+    check('winner title', title && title.textContent === 'Movie 7', title && title.textContent);
 
-    // --- comprobación matemática: la aguja debe señalar al ganador ---
+    // --- mathematical check: pointer must aim at the winner ---
     const ring = overlay.querySelector('.jr-ring');
     const angleRaw = ring.style.getPropertyValue('--jr-angle');
     const angle = parseFloat(angleRaw) || 0;
@@ -216,32 +216,31 @@ async function run(layout, mobile) {
 
     let winnerPos = -1;
     cards.forEach((c, i) => { if (c.dataset.id === 'item-7') winnerPos = i; });
-    check('el ganador está en el anillo', winnerPos >= 0);
+    check('winner is in the ring', winnerPos >= 0);
 
-    // La carta i queda delante (0° efectivos) cuando (angle + i*step) ≡ 0 (mod 360)
+    // Card i is at the front (0 effective deg) when (angle + i*step) ≡ 0 (mod 360)
     const effective = ((angle + winnerPos * step) % 360 + 360) % 360;
     const diff = Math.min(effective, 360 - effective);
     const winnerCardEl = cards[winnerPos];
-    check('la ruleta se detuvo exactamente en el ganador (0° efectivos y data-tier="0")',
+    check('wheel stopped exactly on winner (0 effective deg and data-tier="0")',
         diff < 0.6 && winnerCardEl && winnerCardEl.dataset.tier === '0',
-        'angle=' + angle.toFixed(3) + ' effective=' + effective.toFixed(3) + ' tier=' + (winnerCardEl && winnerCardEl.dataset.tier) + ' cartas=' + cards.length);
+        'angle=' + angle.toFixed(3) + ' effective=' + effective.toFixed(3) + ' tier=' + (winnerCardEl && winnerCardEl.dataset.tier) + ' cards=' + cards.length);
 
     const ringImgs = Array.from(ring.querySelectorAll('img'));
     const allImgs = Array.from(overlay.querySelectorAll('img'));
-    check('pósters sin ApiKey ni token en la URL de <img>',
+    check('posters have no ApiKey or token in <img> URL',
         ringImgs.length > 0 && allImgs.every((i) => !/[?&]ApiKey=/i.test(i.src) && i.src.indexOf('FAKE-TOKEN') === -1),
         allImgs.map((i) => i.src).slice(0, 2).join(', '));
 
-    // Acciones del resultado
+    // Result actions
     const actions = result.querySelectorAll('.jr-hero-actions .jr-btn');
     check('4 actions (Play / View details / Spin again / Exclude & re-spin)', actions.length === 4, 'got: ' + actions.length);
 
     actions[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 3400));
-    check('«Girar otra vez» vuelve a mostrar resultado', w.document.getElementById('jr-result').dataset.show === 'true');
+    check('Spin again shows result again', w.document.getElementById('jr-result').dataset.show === 'true');
 
-    // --- Prueba de estrés: el ganador debe quedar delante SIEMPRE, también
-    // --- cuando el pool se recorta porque la pantalla es pequeña.
+    // --- Stress test: winner must ALWAYS stop at front, even when pool is trimmed ---
     let stressOk = true;
     let stressDetail = '';
     for (let round = 0; round < 6; round++) {
@@ -258,14 +257,14 @@ async function run(layout, mobile) {
         const d = Math.min(eff, 360 - eff);
         if (pos < 0 || d >= 0.6 || winnerCard.dataset.tier !== '0') {
             stressOk = false;
-            stressDetail = 'ronda ' + round + ': pos=' + pos + ' cartas=' + cards2.length +
-                ' ángulo=' + ang2.toFixed(2) + ' eff=' + eff.toFixed(2) + ' tier=' + (winnerCard && winnerCard.dataset.tier);
+            stressDetail = 'round ' + round + ': pos=' + pos + ' cards=' + cards2.length +
+                ' angle=' + ang2.toFixed(2) + ' eff=' + eff.toFixed(2) + ' tier=' + (winnerCard && winnerCard.dataset.tier);
             break;
         }
     }
-    check('6 tiradas seguidas paran en el ganador (0° efectivos y data-tier="0")', stressOk, stressDetail);
+    check('6 consecutive spins stop on winner (0 effective deg and data-tier="0")', stressOk, stressDetail);
 
-    // --- Regresión: índices no triviales (no 0 ni n/2), eager-load en índice >= 8 y resize ---
+    // --- Regression: non-trivial indices (not 0 or n/2), eager-load at index >= 8, and resize ---
     if (!mobile) {
         const origRandom = w.Math.random;
         const nonTrivialFractions = [0.15, 0.72, 0.91];
@@ -301,10 +300,10 @@ async function run(layout, mobile) {
             }
         }
         w.Math.random = origRandom;
-        check('índices no triviales alinean a 0° efectivos con único data-tier="0"', nonTrivialOk, nonTrivialDetail);
-        check('póster ganador en índice >= 8 usa loading="eager"', eagerWinnerOk, eagerDetail);
+        check('non-trivial indices align to 0 effective deg with unique data-tier="0"', nonTrivialOk, nonTrivialDetail);
+        check('winner poster at index >= 8 uses loading="eager"', eagerWinnerOk, eagerDetail);
 
-        // Resize manteniendo alineación y escalado responsive (móvil vs 1440p)
+        // Resize preserves alignment and responsive scaling (mobile vs 1440p)
         w.innerWidth = 520;
         w.innerHeight = 700;
         w.dispatchEvent(new w.Event('resize'));
@@ -319,7 +318,7 @@ async function run(layout, mobile) {
         const bigCardW = parseFloat(overlay.style.getPropertyValue('--jr-card-w')) || 0;
         const bigRadius = parseFloat(overlay.style.getPropertyValue('--jr-ring-radius')) || 0;
         const bigPerspective = parseFloat(overlay.style.getPropertyValue('--jr-perspective')) || 0;
-        check('geometría escala con el viewport (1440p > móvil)',
+        check('geometry scales with viewport (1440p > mobile)',
             bigCardW > smallCardW && bigRadius > smallRadius && bigPerspective >= 1200,
             'small=' + smallCardW + '/' + smallRadius + ' big=' + bigCardW + '/' + bigRadius + ' persp=' + bigPerspective);
 
@@ -331,43 +330,42 @@ async function run(layout, mobile) {
         const sResize = 360 / cResize.length;
         const effResize = ((aResize + pResize * sResize) % 360 + 360) % 360;
         const dResize = Math.min(effResize, 360 - effResize);
-        check('resize mantiene al ganador alineado a 0° y data-tier="0"',
+        check('resize keeps winner aligned at 0 deg and data-tier="0"',
             pResize >= 0 && dResize < 0.6 && wcResize.dataset.tier === '0',
             'pos=' + pResize + '/' + cResize.length + ' eff=' + effResize.toFixed(2));
         w.innerWidth = 1280;
         w.innerHeight = 800;
 
-        // Lluvia de estrellas en las 4 esquinas y limpieza automática tras terminar
+        // 4-corner star shower and automatic cleanup after animation
         w.JellyRoulette.spin();
         await new Promise((r) => setTimeout(r, 2550));
         const starBurstActive = overlay.querySelector('.jr-star-burst');
         const starCount = starBurstActive ? starBurstActive.querySelectorAll('.jr-star').length : 0;
-        check('lluvia de estrellas doradas en 4 esquinas al clavar la flecha',
+        check('golden star shower at 4 corners on arrowhead strike',
             !!starBurstActive && starCount === 36, 'stars=' + starCount);
 
         await new Promise((r) => setTimeout(r, 2000));
         const starBurstAfter = overlay.querySelector('.jr-star-burst');
         const impactAfter = overlay.querySelector('.jr-impact-ring');
-        check('limpieza automática de estrellas y onda de impacto tras animación',
+        check('automatic cleanup of stars and impact wave after animation',
             !starBurstAfter && !impactAfter);
     }
 
-    // Cierre con ESC
+    // Close on ESC
     w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await new Promise((r) => setTimeout(r, 200));
-    check('ESC cierra el overlay', w.document.getElementById('jr-overlay').dataset.open === 'false');
+    check('ESC closes overlay', w.document.getElementById('jr-overlay').dataset.open === 'false');
 
     const fab = w.document.getElementById('jr-fab');
-    check('botón flotante (Auto: solo en móvil o si falla la cabecera)',
+    check('floating button (Auto: mobile only or when header fails)',
         mobile ? !!fab : !fab,
-        'presente=' + !!fab);
+        'present=' + !!fab);
 
-    // No cerramos el window: sus timers seguirían disparando callbacks con el
-    // documento ya inutilizado y ensuciarían la salida.
+    // Do not close window: pending timers would fire callbacks against a torn-down document.
 }
 
 async function runGermanI18nCheck() {
-    console.log('\n=== i18n: Alemán (de-DE) ===');
+    console.log('\n=== i18n: German (de-DE) ===');
     const dom = makeDom('mui', false);
     const w = dom.window;
     Object.defineProperty(w.Navigator.prototype, 'language', {
@@ -388,7 +386,7 @@ async function runGermanI18nCheck() {
     w.eval(uiSrc);
     await new Promise((r) => setTimeout(r, 100));
 
-    check('idioma detectado es alemán (de)', w.JellyRoulette.i18n.lang === 'de', w.JellyRoulette.i18n.lang);
+    check('detected language is German (de)', w.JellyRoulette.i18n.lang === 'de', w.JellyRoulette.i18n.lang);
 
     w.JellyRoulette.open();
     await new Promise((r) => setTimeout(r, 300));
@@ -396,10 +394,10 @@ async function runGermanI18nCheck() {
     const overlay = w.document.getElementById('jr-overlay');
     const spinBtn = overlay && overlay.querySelector('.jr-spin');
     const chips = overlay ? overlay.querySelectorAll('.jr-chip') : [];
-    check('botón de giro en alemán (Drehen!)',
+    check('spin button in German (Drehen!)',
         !!spinBtn && /Drehen!/.test(spinBtn.textContent),
         spinBtn && spinBtn.textContent);
-    check('género traducido al alemán (Komödie)',
+    check('genre translated to German (Komödie)',
         chips.length > 2 && /Komödie/.test(chips[2].textContent),
         chips[2] && chips[2].textContent);
 }
@@ -409,10 +407,11 @@ async function runGermanI18nCheck() {
     await run('mui', false);
     await run('legacy', true);
     await runGermanI18nCheck();
+    await runHeaderPlacementRegressionCheck();
     await runExtraFiltersAndExclusionCheck();
     await runConfigPageLocalizationCheck();
 
-    console.log('\n' + (failures === 0 ? 'TODO OK' : failures + ' FALLOS'));
+    console.log('\n' + (failures === 0 ? 'ALL OK' : failures + ' FAILURES'));
     process.exit(failures === 0 ? 0 : 1);
 })();
 
@@ -549,5 +548,84 @@ async function runConfigPageLocalizationCheck() {
         check('configPage (' + browserLang + ' -> ' + expectedLang + ') localizes labels & options',
             showUiText === dicts[expectedLang].show_in_ui && fbAutoText === dicts[expectedLang].fb_auto,
             showUiText + ' / ' + fbAutoText);
+    }
+}
+
+async function runHeaderPlacementRegressionCheck() {
+    console.log('\n=== Header Dice Button Placement Regression ===');
+
+    function bootDom(html) {
+        const dom = new JSDOM('<!DOCTYPE html><html><head></head><body>' + html + '</body></html>', {
+            url: 'http://jellyfin.local/web/index.html',
+            pretendToBeVisual: true,
+            runScripts: 'outside-only'
+        });
+        dom.window.ApiClient = {
+            accessToken: () => 'tok',
+            getUserId: () => 'u1',
+            serverAddress: () => 'http://jellyfin.local'
+        };
+        dom.window.eval(loaderSrc);
+        return dom;
+    }
+
+    // 1. Legacy header: dice button must be the leftmost icon in .headerRight (before SyncPlay/Cast/Search/User)
+    {
+        const dom = bootDom(
+            '<div class="skinHeader">' +
+            '  <div class="headerLeft"><button class="headerButton mainDrawerButton"></button><a class="pageTitleWithLogo" href="#/home"></a></div>' +
+            '  <div class="headerRight">' +
+            '    <button class="headerButton headerSyncPlayButton"></button>' +
+            '    <button class="headerButton headerCastButton"></button>' +
+            '    <button class="headerButton headerSearchButton"></button>' +
+            '    <button class="headerButton headerUserButton"></button>' +
+            '  </div>' +
+            '</div>'
+        );
+        await new Promise((r) => setTimeout(r, 350));
+        const right = dom.window.document.querySelector('.headerRight');
+        const btn = dom.window.document.querySelector('.jr-header-button');
+        check('legacy header places dice button as leftmost icon of .headerRight',
+            !!btn && right.firstElementChild === btn,
+            right && right.firstElementChild && right.firstElementChild.className);
+    }
+
+    // 2. MUI Toolbar with single right-side action Stack: dice button must be leftmost in that right-side group
+    {
+        const dom = bootDom(
+            '<header class="MuiAppBar-root"><div class="MuiToolbar-root">' +
+            '  <button class="MuiIconButton-root menu" aria-label="Menu"></button>' +
+            '  <a href="#/home"><img src="logo.png" alt="Jellyfin" /></a>' +
+            '  <div class="MuiBox-root spacer"></div>' +
+            '  <div class="MuiStack-root rightActions">' +
+            '    <button class="MuiIconButton-root castBtn"></button>' +
+            '    <button class="MuiIconButton-root searchBtn"></button>' +
+            '    <button class="MuiIconButton-root userBtn"></button>' +
+            '  </div>' +
+            '</div></header>'
+        );
+        await new Promise((r) => setTimeout(r, 350));
+        const rightActions = dom.window.document.querySelector('.rightActions');
+        const btn = dom.window.document.querySelector('.jr-header-button');
+        check('MUI toolbar places dice button as leftmost icon of right-side action group',
+            !!btn && rightActions.firstElementChild === btn,
+            rightActions && rightActions.firstElementChild && rightActions.firstElementChild.className);
+    }
+
+    // 3. Partial MUI Toolbar with only menu + brand logo: dice button must NEVER be inserted left of Jellyfin logo
+    {
+        const dom = bootDom(
+            '<header class="MuiAppBar-root"><div class="MuiToolbar-root">' +
+            '  <button class="MuiIconButton-root menu" aria-label="Menu"></button>' +
+            '  <a class="brandLogo" href="#/home"><img src="logo.png" alt="Jellyfin" /></a>' +
+            '</div></header>'
+        );
+        await new Promise((r) => setTimeout(r, 350));
+        const toolbar = dom.window.document.querySelector('.MuiToolbar-root');
+        const logo = toolbar.querySelector('.brandLogo');
+        const btnInToolbar = toolbar.querySelector('.jr-header-button');
+        check('MUI partial toolbar never inserts dice button to the left of Jellyfin logo',
+            !btnInToolbar && logo.previousElementSibling.classList.contains('menu'),
+            btnInToolbar ? 'unexpected button in toolbar' : 'ok');
     }
 }

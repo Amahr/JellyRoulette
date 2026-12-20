@@ -1,7 +1,7 @@
 # 🎲 JellyRoulette
 
 ![CI](https://github.com/Amahr/JellyRoulette/actions/workflows/build.yml/badge.svg)
-![Jellyfin](https://img.shields.io/badge/Jellyfin-12.x%20%7C%2010.11.x-informational)
+![Jellyfin](https://img.shields.io/badge/Jellyfin-12.x-informational)
 ![.NET](https://img.shields.io/badge/.NET-10%20%7C%209-512BD4)
 ![Docs](https://img.shields.io/badge/docs-English%20%7C%20Espa%C3%B1ol%20%7C%20German-blue)
 
@@ -52,7 +52,6 @@ JellyRoulette hilft dir dabei, etwas Passendes zum Anschauen aus deiner eigenen 
 - Schwebende Schaltfläche als Fallback auf Mobilgeräten.
 - Konfigurierbare Drehzeit, Poster-Anzahl, Standardfilter und Genre-Limit.
 - REST-API für die Roulette-Logik und Bibliotheks-Metadaten.
-- Separate Builds für Jellyfin 12.x und 10.11.x.
 
 ## Sprachunterstützung
 
@@ -64,7 +63,7 @@ Die Dokumentation ist über die Sprachauswahl oben in dieser Datei auch auf Engl
 
 | Voraussetzung | Details |
 | --- | --- |
-| **Jellyfin** | **12.x** (empfohlen) oder **10.11.x** |
+| **Jellyfin** | **12.x** |
 | **Browser** | Jeder moderne Browser auf Desktop oder Mobilgeräten |
 | **Bibliothek** | Mindestens eine gescannte Bibliothek mit Filmen und/oder Serien |
 
@@ -86,32 +85,19 @@ Mit dieser Methode lässt sich das Plugin direkt über das Jellyfin-Adminpanel a
 2. Gehe zu **Dashboard → Plugins → Repositories** und klicke auf **`+`**.
 3. Trage Folgendes ein:
    - **Name:** `JellyRoulette`
-   - **URL:** Verwende unten die zu deiner Jellyfin-Version passende URL.
-
-**Jellyfin 12.x**
+   - **URL:**
 
 ```text
 https://raw.githubusercontent.com/Amahr/JellyRoulette/main/manifest.json
-```
-
-**Jellyfin 10.11.x**
-
-```text
-https://raw.githubusercontent.com/Amahr/JellyRoulette/main/manifest-10.11.json
 ```
 
 4. Speichere, öffne den Tab **Katalog**, suche in der Kategorie **Allgemein** nach **JellyRoulette** und klicke auf **Installieren**.
 5. **Starte den Server neu.**
 6. Lade die Weboberfläche mit `Ctrl + Shift + R` komplett neu.
 
-> [!NOTE]
-> Warum zwei URLs? Jeder Jellyfin-Zweig benötigt einen eigenen Build: .NET 10 für Jellyfin 12.x und .NET 9 für Jellyfin 10.11.x. Die Binärdateien sind nicht untereinander austauschbar.
-
 ### Manuelle Installation
 
-1. Lade die `.zip`-Datei für deinen Zweig unter **Releases** herunter:
-   - Jellyfin **12.x** → `jellyroulette_12.zip`
-   - Jellyfin **10.11.x** → `jellyroulette_10.11.zip`
+1. Lade `jellyroulette_12.zip` unter **Releases** herunter.
 2. Entpacke diese beiden Dateien in einen **Unterordner namens `JellyRoulette`** innerhalb des Jellyfin-Plugin-Ordners:
    - `Jellyfin.Plugin.JellyRoulette.dll`
    - `meta.json`
@@ -212,7 +198,6 @@ Manuelles Entfernen:
 | Jellyfin-Version | .NET SDK | Befehl |
 | --- | --- | --- |
 | 12.x | 10.0.x | `dotnet publish Jellyfin.Plugin.JellyRoulette -c Release -o publish` |
-| 10.11.x | 9.0.x | `dotnet publish Jellyfin.Plugin.JellyRoulette -c Release -o publish-jf10 -p:JellyfinTarget=jf10` |
 
 Kopiere `Jellyfin.Plugin.JellyRoulette.dll` und `meta.json` in den Plugin-Ordner und starte Jellyfin neu. Die Dateien `.pdb`, `.xml` und `.deps.json` werden nicht benötigt.
 

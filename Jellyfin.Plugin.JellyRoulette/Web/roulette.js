@@ -177,9 +177,9 @@
         get favorite() { return t('favorite'); }
     };
 
-    /* Metadatos de géneros: clave inglesa (TMDb) -> [texto ES, emoji].
-       Construimos también un índice inverso por nombre en español, porque
-       muchas bibliotecas tienen los metadatos directamente en español. */
+    /* Genre metadata: English key (TMDb) -> [ES label, emoji].
+       We also build a reverse index by Spanish/German name because many
+       libraries store localized genre metadata. */
     var GENRE_ES = {
         'action': ['Acción', '💥'], 'action & adventure': ['Acción y aventura', '🧭'],
         'adventure': ['Aventura', '🗺️'], 'animation': ['Animación', '🎨'],
@@ -202,7 +202,7 @@
         'western': ['Wéstern', '🤠']
     };
 
-    // Nombres bonitos en inglés para los que la capitalización automática no vale
+    // Pretty English names where automatic capitalization isn't enough
     var GENRE_EN_PRETTY = {
         'action & adventure': 'Action & Adventure',
         'sci-fi & fantasy': 'Sci-Fi & Fantasy',
@@ -213,7 +213,7 @@
         'tv movie': 'TV Movie'
     };
 
-    // Nombres de géneros en alemán (TMDb)
+    // German genre names (TMDb)
     var GENRE_DE = {
         'action': 'Action', 'action & adventure': 'Action & Abenteuer',
         'adventure': 'Abenteuer', 'animation': 'Animation',
@@ -236,7 +236,7 @@
         'western': 'Western'
     };
 
-    // Índice inverso: 'animación' -> 'animation', 'terror' -> 'horror', etc.
+    // Reverse index: 'animación' -> 'animation', 'terror' -> 'horror', etc.
     var GENRE_BY_ES = {};
     Object.keys(GENRE_ES).forEach(function (k) {
         GENRE_BY_ES[String(GENRE_ES[k][0]).toLowerCase()] = k;
@@ -253,17 +253,17 @@
         var engKey = null;
         var hit = GENRE_ES[key];
         if (hit) {
-            engKey = key;                                   // metadatos en inglés
+            engKey = key;                                   // English metadata
         } else if (GENRE_BY_ES[key]) {
-            engKey = GENRE_BY_ES[key];                      // metadatos en español
+            engKey = GENRE_BY_ES[key];                      // Spanish metadata
             hit = GENRE_ES[engKey];
         } else if (GENRE_BY_DE[key]) {
-            engKey = GENRE_BY_DE[key];                      // metadatos en alemán
+            engKey = GENRE_BY_DE[key];                      // German metadata
             hit = GENRE_ES[engKey];
         }
         if (!hit) return { text: name, emoji: '🎲' };
 
-        // El texto se muestra en el idioma de la interfaz; el emoji siempre sale del mapa.
+        // Text is displayed in the UI language; emoji always comes from the map.
         var text = currentLang === 'es'
             ? hit[0]
             : (currentLang === 'de' && GENRE_DE[engKey])
@@ -368,7 +368,7 @@
     }
 
     /* ==================================================================
-       3. Tema dinámico (MUI + Custom CSS + muestreo seguro para 10.11)
+       3. Dynamic theme (MUI + Custom CSS + safe sampling for legacy UI)
        ================================================================== */
     var SAMPLED_VARS = [
         '--jr-sampled-bg', '--jr-sampled-surface', '--jr-sampled-surface-2',
@@ -437,7 +437,7 @@
             return;
         }
 
-        // Escribimos en --jr-sampled-* (nunca en --jr-*) para que cualquier
+        // Write to --jr-sampled-* (never --jr-*) so any custom CSS overrides keep priority.
         // Custom CSS del usuario que defina --jr-* o --accent tenga prioridad.
         var bg = sampleFirst(['html', 'body', '.backgroundContainer'], 'backgroundColor', null, '#101010');
         var surface = sampleFirst(['.dialog', '.mainDrawer', '.cardBox', '.backgroundContainer'], 'backgroundColor', 'dialog', '#1c1c1c');
@@ -805,8 +805,12 @@
         var W = Math.max(280, rect.width || window.innerWidth || 1024);
         var H = Math.max(200, rect.height || Math.round((window.innerHeight || 768) * 0.54));
         var small = W < 620;
-        var cardByW = small ? clamp(W * 0.21, 84, 114) : clamp(W * 0.12, 116, 330);
-        var cardByH = clamp((H * 0.62) / 1.5, 84, 330);
+        var pointerH = clamp(W * 0.044, 46, 70);
+        var topReserve = pointerH + 18;
+        var bottomReserve = clamp(H * 0.06, 16, 40);
+        var availH = Math.max(120, H - topReserve - bottomReserve);
+        var cardByW = small ? clamp(W * 0.21, 84, 114) : clamp(W * 0.12, 116, 300);
+        var cardByH = clamp((availH * 0.66) / 1.5, 76, 300);
         var cardW = Math.round(Math.min(cardByW, cardByH));
         var cardH = Math.round(cardW * 1.5);
         var gap = small ? 1.14 : 1.24;
@@ -817,12 +821,18 @@
         n = clamp(n, 6, 28);
         var step = 360 / n;
         var radius = (cardW * gap / 2) / Math.tan((step * Math.PI) / 360);
-        var tilt = small ? -6 : -8;
+        var tilt = small ? -6 : -7;
+        var tiltRad = Math.abs(tilt) * Math.PI / 180;
         var neededW = 2 * radius + cardW * 1.12;
-        var neededH = cardH * 1.18 + 2 * radius * Math.sin(Math.abs(tilt) * Math.PI / 180);
-        var scale = Math.min(1.0, (W * 0.94) / neededW, (H * 0.9) / neededH);
+        var neededH = cardH * 1.18 + 2 * radius * Math.sin(tiltRad);
+        var scale = Math.min(1.0, (W * 0.94) / neededW, (availH * 0.92) / neededH);
         scale = clamp(scale, 0.34, 1.0);
         var perspective = Math.round(clamp(Math.max(radius * 2.35, W * 0.95, 900), 900, 3600));
+        var frontMag = perspective / Math.max(perspective * 0.45, perspective - radius * scale);
+        var projectedH = cardH * scale * frontMag + 2 * radius * scale * Math.sin(tiltRad);
+        if (projectedH > availH * 0.94) {
+            scale = clamp(scale * ((availH * 0.94) / projectedH), 0.34, 1.0);
+        }
         geometry = { n: n, step: step, cardW: cardW, cardH: cardH, radius: radius, tilt: tilt, scale: scale, stageW: W, stageH: H, perspective: perspective };
         var root = els.overlay;
         root.style.setProperty('--jr-card-w', cardW + 'px');
@@ -833,6 +843,34 @@
         root.style.setProperty('--jr-perspective', perspective + 'px');
         root.style.setProperty('--jr-tilt', tilt + 'deg');
         root.style.setProperty('--jr-step', step.toFixed(4) + 'deg');
+        updatePointerPosition();
+    }
+
+    function updatePointerPosition() {
+        if (!els.pointer || !els.stage) return;
+        var stageRect = els.stage.getBoundingClientRect();
+        var stageW = Math.max(280, stageRect.width || geometry.stageW || window.innerWidth || 1024);
+        var stageH = Math.max(200, stageRect.height || geometry.stageH || 360);
+        var pointerRect = els.pointer.getBoundingClientRect();
+        var pointerH = pointerRect.height || clamp(stageW * 0.044, 46, 70);
+        var frontCard = els.ring ? (els.ring.querySelector('.jr-card[data-tier="0"]') || els.ring.querySelector('.jr-card--winner')) : null;
+        var cardTopY;
+        if (frontCard && stageRect.height > 0) {
+            var cardRect = frontCard.getBoundingClientRect();
+            if (cardRect.height > 0) {
+                cardTopY = cardRect.top - stageRect.top;
+            }
+        }
+        if (typeof cardTopY !== 'number' || !isFinite(cardTopY)) {
+            var frontMag = geometry.perspective / Math.max(geometry.perspective * 0.45, geometry.perspective - geometry.radius * geometry.scale);
+            var projH = geometry.cardH * geometry.scale * frontMag;
+            var tiltDrop = geometry.radius * geometry.scale * Math.sin(Math.abs(geometry.tilt) * Math.PI / 180);
+            cardTopY = (stageH * 0.5) + tiltDrop - (projH * 0.5);
+        }
+        var pointerTop = Math.max(2, Math.round(cardTopY - pointerH - 10));
+        var strikeY = Math.round(clamp(cardTopY - pointerTop - pointerH + 10, 6, 80));
+        els.pointer.style.setProperty('--jr-pointer-top', pointerTop + 'px');
+        els.pointer.style.setProperty('--jr-strike-y', strikeY + 'px');
     }
 
     function buildRing() {
@@ -929,7 +967,7 @@
     }
 
     /* ==================================================================
-       6. Lógica de la tirada
+       6. Spin logic
        ================================================================== */
     function setStatus(text) { els.status.textContent = text || ''; }
     function showNotice(kind, title, text, actionLabel, actionFn) {
@@ -988,7 +1026,7 @@
         primeTimer = window.setTimeout(function () { primeRing(); }, 250);
     }
 
-    /** Al cambiar tipo/biblioteca hay que recargar los géneros (los recuentos cambian). */
+    /** Reload genres when media type or library changes (item counts change). */
     function onFiltersChanged(reloadGenres) {
         hideResult();
         state.pool = [];
@@ -1012,7 +1050,7 @@
         }
 
         buildRing();
-        schedulePrime();   // ← NUEVO: rellena el anillo con pósters del nuevo filtro
+        schedulePrime();   // Refill the ring with posters matching the new filter
     }
 
     function primeRing() {
@@ -1118,19 +1156,15 @@
         return svg;
     }
 
-    function spawnCornerStarShower(stageW, stageH, cardW, cardH) {
+    function spawnCornerStarShower(cardLeft, cardTop, cardW, cardH) {
         if (!els.stage) return;
         var burst = el('div', 'jr-star-burst');
         burst.setAttribute('aria-hidden', 'true');
-        var cx = stageW * 0.5;
-        var cy = stageH * 0.5;
-        var hw = cardW * 0.5;
-        var hh = cardH * 0.5;
         var corners = [
-            { x: cx - hw, y: cy - hh, dx: -1, dy: -1.05 },
-            { x: cx + hw, y: cy - hh, dx: 1, dy: -1.05 },
-            { x: cx - hw, y: cy + hh, dx: -1, dy: -0.58 },
-            { x: cx + hw, y: cy + hh, dx: 1, dy: -0.58 }
+            { x: cardLeft, y: cardTop, dx: -1, dy: -1.05 },
+            { x: cardLeft + cardW, y: cardTop, dx: 1, dy: -1.05 },
+            { x: cardLeft, y: cardTop + cardH, dx: -1, dy: -0.58 },
+            { x: cardLeft + cardW, y: cardTop + cardH, dx: 1, dy: -0.58 }
         ];
         var palette = [
             { fill: '#f5cb5c', glow: 'rgba(245, 203, 92, .85)' },
@@ -1190,6 +1224,8 @@
         var stageH = Math.max(200, stageRect.height || geometry.stageH || 360);
         var cardW = geometry.cardW * geometry.scale;
         var cardH = geometry.cardH * geometry.scale;
+        var cardLeft = (stageW - cardW) * 0.5;
+        var cardTop = (stageH - cardH) * 0.5;
 
         var winnerCard = els.ring ? els.ring.querySelector('.jr-card--winner') : null;
         if (winnerCard) {
@@ -1197,19 +1233,27 @@
             if (cardRect.width > 0 && cardRect.height > 0) {
                 cardW = cardRect.width;
                 cardH = cardRect.height;
+                if (stageRect.width > 0 && stageRect.height > 0) {
+                    cardLeft = cardRect.left - stageRect.left;
+                    cardTop = cardRect.top - stageRect.top;
+                } else {
+                    cardLeft = (stageW - cardW) * 0.5;
+                    cardTop = (stageH - cardH) * 0.5;
+                }
             }
         }
 
-        var cardTopY = stageH * 0.5 - cardH * 0.5;
         var pointerRect = els.pointer ? els.pointer.getBoundingClientRect() : { height: 0 };
         var pointerH = pointerRect.height || clamp(stageW * 0.044, 46, 70);
-        var strikeY = Math.round(clamp(cardTopY - pointerH + 10, 12, 140));
+        var pointerTop = Math.max(2, Math.round(cardTop - pointerH - 10));
+        var strikeY = Math.round(clamp(cardTop - pointerTop - pointerH + 10, 6, 80));
 
         if (els.pointer) {
+            els.pointer.style.setProperty('--jr-pointer-top', pointerTop + 'px');
             els.pointer.style.setProperty('--jr-strike-y', strikeY + 'px');
             els.pointer.classList.add('jr-striking');
         }
-        els.stage.style.setProperty('--jr-impact-y', Math.round(cardTopY) + 'px');
+        els.stage.style.setProperty('--jr-impact-y', Math.round(cardTop) + 'px');
 
         impactTimer = window.setTimeout(function () {
             impactTimer = null;
@@ -1228,7 +1272,7 @@
                 impactRingTimer = null;
             }, 620);
 
-            spawnCornerStarShower(stageW, stageH, cardW, cardH);
+            spawnCornerStarShower(cardLeft, cardTop, cardW, cardH);
         }, 165);
     }
 
@@ -1368,7 +1412,7 @@
     }, true);
 
     JR.open = open; JR.close = close; JR.spin = spin; JR.state = state;
-        // Gancho para tests y depuración: permite forzar idioma y diccionario sin servidor.
+    // Hook for tests and debugging: allows forcing language and dictionary without a server.
     JR.i18n = {
         get lang() { return currentLang; },
         setLang: function (l) { currentLang = String(l || 'en').split('-')[0].toLowerCase(); },

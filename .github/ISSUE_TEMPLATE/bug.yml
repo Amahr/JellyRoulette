@@ -13,7 +13,7 @@ body:
     attributes:
       label: Jellyfin version
       description: "Found in Dashboard → General, or run `curl http://localhost:8096/System/Info/Public | grep Version`"
-      placeholder: "10.11.11"
+      placeholder: "12.2.0"
     validations:
       required: true
 

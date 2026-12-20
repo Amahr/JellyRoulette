@@ -2,33 +2,23 @@
 
   <!--
     ============================================================================
-    JellyRoulette — csproj explicado para principiantes
+    JellyRoulette — project file
     ============================================================================
-    1) Doble objetivo de compilación (multi-target):
-         JellyfinTarget=jf12  -> Jellyfin 12.x   (.NET 10)  [por defecto]
-         JellyfinTarget=jf10  -> Jellyfin 10.11.x (.NET 9)
-       Con esto, UN MISMO código fuente genera dos DLL distintas, una por rama.
-       NUNCA se debe usar la misma DLL en ambas: el runtime no coincide.
+    1) Targets Jellyfin 12.x (.NET 10).
 
-    2) <ExcludeAssets>runtime</ExcludeAssets> en los paquetes de Jellyfin:
-       esos ensamblados YA los carga el servidor. Si los copiáramos a la carpeta
-       del plugin, Jellyfin petaría con conflictos de versiones. Se usan solo
-       para compilar (compile-time), no se publican.
+    2) <ExcludeAssets>runtime</ExcludeAssets> on Jellyfin packages:
+       those assemblies are already loaded by the server. Copying them into the
+       plugin folder would cause version conflicts. They are compile-time only.
 
     3) <FrameworkReference Include="Microsoft.AspNetCore.App" />:
-       da acceso a ControllerBase, [Authorize], IStartupFilter, etc. sin añadir
-       ni un solo paquete NuGet extra.
+       provides ControllerBase, [Authorize], IStartupFilter, etc. without adding
+       extra NuGet packages.
     ============================================================================
   -->
 
   <PropertyGroup>
-    <JellyfinTarget Condition="'$(JellyfinTarget)' == ''">jf12</JellyfinTarget>
-
-    <TargetFramework Condition="'$(JellyfinTarget)' == 'jf10'">net9.0</TargetFramework>
-    <TargetFramework Condition="'$(JellyfinTarget)' != 'jf10'">net10.0</TargetFramework>
-
-    <JellyfinVersion Condition="'$(JellyfinTarget)' == 'jf10'">10.11.11</JellyfinVersion>
-    <JellyfinVersion Condition="'$(JellyfinTarget)' != 'jf10'">12.2.0</JellyfinVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <JellyfinVersion>12.2.0</JellyfinVersion>
 
     <Product>JellyRoulette for Jellyfin</Product>
     <Company>JellyRoulette</Company>
@@ -41,14 +31,13 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <!-- GUID único del plugin. Debe coincidir con Plugin.Id y con meta.json -->
+    <!-- Unique plugin GUID. Must match Plugin.Id and meta.json -->
     <PluginGuid>f299f82b-8485-4547-be7c-14e0e10e3b2c</PluginGuid>
-    <PluginTargetAbi Condition="'$(JellyfinTarget)' == 'jf10'">10.11.0.0</PluginTargetAbi>
-    <PluginTargetAbi Condition="'$(JellyfinTarget)' != 'jf10'">12.0.0.0</PluginTargetAbi>
+    <PluginTargetAbi>12.0.0.0</PluginTargetAbi>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Acceso a ASP.NET Core (MVC + Hosting) que ya aporta el servidor -->
+    <!-- ASP.NET Core (MVC + Hosting) provided by the server -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

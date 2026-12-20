@@ -61,20 +61,19 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     /// <inheritdoc />
     /// <remarks>
-    /// Cada <see cref="PluginPageInfo"/> se convierte en:
+    /// Each <see cref="PluginPageInfo"/> becomes:
     /// <list type="bullet">
-    ///   <item><description>Una entrada en <c>GET /web/ConfigurationPages</c> (el listado que consume la web).</description></item>
-    ///   <item><description>Una página servida en <c>GET /web/ConfigurationPage?name=Nombre</c>.</description></item>
-    ///   <item><description>Si <c>EnableInMainMenu = true</c>, un enlace con <c>MenuIcon</c> en el cajón "Plugins" del panel de administración.</description></item>
+    ///   <item><description>An entry in <c>GET /web/ConfigurationPages</c> (consumed by the web client).</description></item>
+    ///   <item><description>A page served at <c>GET /web/ConfigurationPage?name=Name</c>.</description></item>
+    ///   <item><description>If <c>EnableInMainMenu = true</c>, a link with <c>MenuIcon</c> in the admin dashboard "Plugins" drawer.</description></item>
     /// </list>
     /// </remarks>
     public IEnumerable<PluginPageInfo> GetPages()
     {
         return
         [
-            // Página de configuración (Panel → Plugins → JellyRoulette → Ajustes).
-            // Es solo para administradores: Jellyfin protege el listado de páginas
-            // con la política "RequiresElevation".
+            // Settings page (Dashboard -> Plugins -> JellyRoulette -> Settings).
+            // Admin-only: Jellyfin protects the configuration page list with "RequiresElevation".
             new PluginPageInfo
             {
                 Name = Name,
@@ -82,17 +81,17 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 EmbeddedResourcePath = ConfigPageResource,
                 EnableInMainMenu = true,
                 MenuSection = "Plugins",
-                // Nombre de un icono de Material Icons (la web usa esa fuente).
+                // Material Icons glyph name (used by Jellyfin web).
                 MenuIcon = "casino"
             }
         ];
     }
 
     /// <summary>
-    /// Helper para construir nombres de recursos embebidos sin repetir literales.
+    /// Helper to build embedded resource names without repeating literals.
     /// </summary>
-    /// <param name="fileName">Nombre del archivo dentro de la carpeta Web.</param>
-    /// <returns>La ruta lógica del recurso embebido.</returns>
+    /// <param name="fileName">File name inside the Web folder.</param>
+    /// <returns>The logical path of the embedded resource.</returns>
     internal static string WebResource(string fileName)
         => string.Format(CultureInfo.InvariantCulture, "{0}.Web.{1}", typeof(Plugin).Namespace, fileName);
 }

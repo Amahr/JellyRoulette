@@ -7,36 +7,35 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.JellyRoulette.Services;
 
 /// <summary>
-/// Middleware que inyecta el script de JellyRoulette en la interfaz web de Jellyfin.
+/// Middleware that injects the JellyRoulette loader script into the Jellyfin web UI.
 /// </summary>
 /// <remarks>
-/// <para><b>Contexto histórico (importante para entender por qué se hace así):</b></para>
+/// <para><b>Historical context:</b></para>
 /// <para>
-/// En Jellyfin 10.8/10.9 los plugins añadían JavaScript a la web con el atributo
-/// <c>[WebEntryPoint]</c> y con <c>IPluginPage.InsertAfter</c>. Ese mecanismo
-/// <b>ya no existe</b> en 10.10+ ni en 12.x: lo único que queda en la API pública es
-/// <c>IHasWebPages</c>, que sirve páginas HTML sueltas para el panel de administración
-/// (<c>/web/ConfigurationPage?name=...</c>), no para la interfaz de usuario.
+/// In Jellyfin 10.8/10.9 plugins injected JavaScript via <c>[WebEntryPoint]</c>
+/// and <c>IPluginPage.InsertAfter</c>. That mechanism no longer exists in
+/// Jellyfin 12.x: the only public API remaining is <c>IHasWebPages</c>, which
+/// serves standalone HTML pages for the admin dashboard
+/// (<c>/web/ConfigurationPage?name=...</c>), not the main web client.
 /// </para>
 /// <para>
-/// La solución moderna (y la que usan los plugins de inyección de la comunidad) es
-/// interceptar la respuesta de <c>/web/index.html</c> y añadir una etiqueta
-/// <c>&lt;script&gt;</c> antes de <c>&lt;/body&gt;</c>. Se hace con un
-/// <see cref="IStartupFilter"/>, que es hosting estándar de ASP.NET Core: funciona igual
-/// en Jellyfin 10.11 (.NET 9) y en Jellyfin 12 (.NET 10) y <b>no escribe nada en disco</b>
-/// (nada de permisos rotos en Docker).
+/// The modern approach is to intercept the <c>/web/index.html</c> response and
+/// append a <c>&lt;script&gt;</c> tag before <c>&lt;/body&gt;</c>. This is
+/// implemented with <see cref="IStartupFilter"/> (standard ASP.NET Core hosting)
+/// for Jellyfin 12 (.NET 10) and <b>writes nothing to disk</b> (no broken
+/// permissions in Docker).
 /// </para>
-/// <para>Reglas de seguridad que respeta este filtro:</para>
+/// <para>Safety rules enforced by this filter:</para>
 /// <list type="bullet">
-///   <item><description>Solo toca GET de <c>/web</c>, <c>/web/</c> o <c>/web/index.html</c>.</description></item>
-///   <item><description>Es idempotente: si la marca ya está, no la vuelve a poner.</description></item>
-///   <item><description>Si algo falla, sirve el HTML original intacto. Nunca rompe la web.</description></item>
-///   <item><description>Se puede desactivar desde los ajustes del plugin.</description></item>
+///   <item><description>Only touches GET requests to <c>/web</c>, <c>/web/</c>, or <c>/web/index.html</c>.</description></item>
+///   <item><description>Idempotent: if the marker is already present, it does not inject again.</description></item>
+///   <item><description>On any error, serves the original HTML untouched so it never breaks the web UI.</description></item>
+///   <item><description>Can be disabled from the plugin settings.</description></item>
 /// </list>
 /// </remarks>
 public sealed class UiInjectionStartupFilter : IStartupFilter
 {
-    /// <summary>Marca que deja el HTML ya inyectado (para no duplicar el script).</summary>
+    /// <summary>Marker left in injected HTML to avoid duplicate script tags.</summary>
     private const string Marker = "<!--JellyRoulette:injected-->";
 
     private readonly ILogger<UiInjectionStartupFilter> _logger;
@@ -45,7 +44,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
     /// <summary>
     /// Initializes a new instance of the <see cref="UiInjectionStartupFilter"/> class.
     /// </summary>
-    /// <param name="logger">Registro del servidor.</param>
+    /// <param name="logger">Server logger.</param>
     public UiInjectionStartupFilter(ILogger<UiInjectionStartupFilter> logger)
     {
         _logger = logger;
@@ -56,15 +55,15 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
     {
         return app =>
         {
-            // Se registra ANTES del resto del pipeline (next(app) al final) para que nuestro
-            // middleware sea el más externo: así podemos quitar Accept-Encoding y estar
-            // seguros de que lo que llega es texto plano, no gzip.
+            // Registered BEFORE the rest of the pipeline (next(app) at the end) so our
+            // middleware is outermost: this lets us strip Accept-Encoding and ensure
+            // the buffered response is plain text rather than gzip.
             app.Use(InvokeAsync);
             next(app);
         };
     }
 
-    /// <summary>Cuerpo del middleware.</summary>
+    /// <summary>Middleware body.</summary>
     private async Task InvokeAsync(HttpContext context, Func<Task> nextMiddleware)
     {
         if (!IsWebIndexRequest(context.Request.Path.Value)
@@ -74,9 +73,8 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
             return;
         }
 
-        // Solo desactivamos la inyección si el administrador lo pide explícitamente.
-        // Si el plugin aún no ha terminado de cargarse (Instance == null), inyectamos:
-        // es lo que el usuario espera al instalarlo.
+        // Only disable injection if the admin explicitly turned it off.
+        // If the plugin hasn't finished loading yet (Instance == null), inject anyway.
         var configuration = Plugin.Instance?.Configuration;
         if (configuration is not null && !configuration.EnableUiInjection)
         {
@@ -84,7 +82,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
             return;
         }
 
-        // Quitamos compresión y peticiones parciales para poder leer y reescribir el HTML.
+        // Strip compression and range headers so we can read and rewrite the HTML.
         context.Request.Headers.Remove("Accept-Encoding");
         context.Request.Headers.Remove("Range");
         context.Request.Headers.Remove("If-Range");
@@ -99,8 +97,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
         }
         catch
         {
-            // Si falla algo "aguas abajo" no es nuestro problema: restauramos el stream y
-            // relanzamos para que el manejador de errores de Jellyfin responda como siempre.
+            // Restore the original stream and rethrow so Jellyfin's error handler handles downstream failures.
             context.Response.Body = originalBody;
             throw;
         }
@@ -113,7 +110,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
 
         if (!isHtml)
         {
-            // 304 (no modificado), redirecciones, respuestas que no son HTML → tal cual.
+            // 304 (Not Modified), redirects, or non-HTML responses -> pass through as-is.
             await buffer.CopyToAsync(originalBody).ConfigureAwait(false);
             return;
         }
@@ -130,7 +127,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
 
             if (bodyClose >= 0 && !html.Contains(Marker, StringComparison.OrdinalIgnoreCase))
             {
-                // PathBase respeta instalaciones bajo una subcarpeta (p. ej. /jellyfin/web/).
+                // PathBase respects subpath installations (e.g. /jellyfin/web/).
                 var baseUrl = context.Request.PathBase.Value ?? string.Empty;
                 var version = Plugin.VersionString;
 
@@ -147,21 +144,21 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
 
                 if (Interlocked.Exchange(ref _loggedOnce, 1) == 0)
                 {
-                    _logger.LogInformation("JellyRoulette: script inyectado en la interfaz web (v{Version}).", version);
+                    _logger.LogInformation("JellyRoulette: script injected into web UI (v{Version}).", version);
                 }
             }
         }
         catch (Exception ex)
         {
-            // Nunca rompemos index.html: ante cualquier error servimos lo que haya.
-            _logger.LogWarning(ex, "JellyRoulette: fallo al inyectar el script (se sirve el HTML original).");
+            // Never break index.html: fall back to the original HTML on any error.
+            _logger.LogWarning(ex, "JellyRoulette: failed to inject script (serving original HTML).");
         }
 
         var bytes = Encoding.UTF8.GetBytes(html);
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.ContentLength = bytes.Length;
 
-        // El contenido cambió, así que los validadores del archivo estático ya no valen.
+        // Content changed, so static file validators are no longer valid.
         context.Response.Headers.Remove("ETag");
         context.Response.Headers.Remove("Last-Modified");
         context.Response.Headers.Remove("Accept-Ranges");
@@ -170,8 +167,7 @@ public sealed class UiInjectionStartupFilter : IStartupFilter
     }
 
     /// <summary>
-    /// Detecta la petición del "caparazón" de la web, también cuando Jellyfin está
-    /// publicado bajo un prefijo de ruta.
+    /// Detects the web shell request, including when Jellyfin is hosted under a path prefix.
     /// </summary>
     private static bool IsWebIndexRequest(string? path)
     {

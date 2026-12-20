@@ -6,8 +6,8 @@ using Xunit;
 namespace JellyRoulette.Tests;
 
 /// <summary>
-/// Pruebas del controlador de traducciones: verifica que los idiomas soportados
-/// (es, en, de) están incrustados como recursos y contienen todas las claves.
+/// Tests for the translations controller: verifies that supported languages
+/// (es, en, de) are embedded as resources and contain all keys.
 /// </summary>
 public class TranslationsControllerTests
 {

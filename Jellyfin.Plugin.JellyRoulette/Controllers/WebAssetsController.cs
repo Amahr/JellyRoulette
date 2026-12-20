@@ -6,21 +6,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace Jellyfin.Plugin.JellyRoulette.Controllers;
 
 /// <summary>
-/// Sirve los archivos web del plugin (JS/CSS/HTML) que van incrustados en la DLL.
+/// Serves the plugin's embedded web assets (JS/CSS) from the assembly.
 /// </summary>
 /// <remarks>
-/// ¿Por qué un controlador propio y no <c>IHasWebPages</c>?
-/// Porque <c>IHasWebPages</c> alimenta <c>/web/ConfigurationPage</c>, que está pensado
-/// para páginas del panel de administración (la lista exige permisos de administrador).
-/// La ruleta la usan TODOS los usuarios, así que servimos sus recursos desde aquí:
+/// Why a dedicated controller instead of <c>IHasWebPages</c>?
+/// Because <c>IHasWebPages</c> feeds <c>/web/ConfigurationPage</c>, which is meant
+/// for admin dashboard pages (its listing requires admin privileges).
+/// The roulette is used by ALL users, so its assets are served here:
 /// <list type="bullet">
-///   <item><description><c>/JellyRoulette/loader.js</c> → el trocito que se inyecta en <c>index.html</c>.</description></item>
-///   <item><description><c>/JellyRoulette/roulette.js</c> → la interfaz completa de la ruleta.</description></item>
-///   <item><description><c>/JellyRoulette/roulette.css</c> → los estilos.</description></item>
+///   <item><description><c>/JellyRoulette/loader.js</c> -> the small loader injected into <c>index.html</c>.</description></item>
+///   <item><description><c>/JellyRoulette/roulette.js</c> -> the full roulette UI.</description></item>
+///   <item><description><c>/JellyRoulette/roulette.css</c> -> the stylesheet.</description></item>
 /// </list>
-/// Estos endpoints son anónimos a propósito: solo devuelven código/estilos públicos
-/// (igual que cualquier JS de la web de Jellyfin, que se descarga antes de iniciar sesión).
-/// Los datos de la biblioteca siguen protegidos por <c>[Authorize]</c> en
+/// These endpoints are intentionally anonymous: they only serve public code/styles
+/// (just like Jellyfin's own web assets, which load before sign-in).
+/// Library data remains protected by <c>[Authorize]</c> on
 /// <see cref="RandomMediaController"/>.
 /// </remarks>
 [ApiController]
@@ -28,9 +28,8 @@ namespace Jellyfin.Plugin.JellyRoulette.Controllers;
 public class WebAssetsController : ControllerBase
 {
     /// <summary>
-    /// Lista blanca de recursos: la clave es lo que aparece en la URL y el valor el nombre
-    /// lógico del recurso embebido. Con una lista blanca es imposible usar la ruta para leer
-    /// cualquier otro recurso del ensamblado.
+    /// Asset allowlist: keys are URL identifiers and values are the logical names
+    /// of the embedded resources. Using an allowlist prevents arbitrary resource reads.
     /// </summary>
     private static readonly Dictionary<string, string> Assets = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -40,10 +39,10 @@ public class WebAssetsController : ControllerBase
     };
 
     /// <summary>
-    /// Punto de entrada JS que el middleware inserta en <c>/web/index.html</c>.
+    /// JS entry point injected by the middleware into <c>/web/index.html</c>.
     /// </summary>
-    /// <param name="v">Parámetro de versión para invalidar la caché del navegador.</param>
-    /// <returns>El script como <c>application/javascript</c>.</returns>
+    /// <param name="v">Version query parameter for browser cache busting.</param>
+    /// <returns>The script as <c>application/javascript</c>.</returns>
     [HttpGet("loader.js")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -51,10 +50,10 @@ public class WebAssetsController : ControllerBase
         => ServeAsset("loader", "application/javascript; charset=utf-8", v);
 
     /// <summary>
-    /// Interfaz completa de la ruleta (se carga de forma diferida al pulsar el botón).
+    /// Full roulette UI (lazy-loaded when the user opens the roulette).
     /// </summary>
-    /// <param name="v">Parámetro de versión para invalidar la caché.</param>
-    /// <returns>El script como <c>application/javascript</c>.</returns>
+    /// <param name="v">Version query parameter for browser cache busting.</param>
+    /// <returns>The script as <c>application/javascript</c>.</returns>
     [HttpGet("roulette.js")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -62,10 +61,10 @@ public class WebAssetsController : ControllerBase
         => ServeAsset("overlay", "application/javascript; charset=utf-8", v);
 
     /// <summary>
-    /// Hoja de estilos de la ruleta.
+    /// Roulette stylesheet.
     /// </summary>
-    /// <param name="v">Parámetro de versión para invalidar la caché.</param>
-    /// <returns>El CSS como <c>text/css</c>.</returns>
+    /// <param name="v">Version query parameter for browser cache busting.</param>
+    /// <returns>The CSS as <c>text/css</c>.</returns>
     [HttpGet("roulette.css")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -73,7 +72,7 @@ public class WebAssetsController : ControllerBase
         => ServeAsset("styles", "text/css; charset=utf-8", v);
 
     /// <summary>
-    /// Lee un recurso embebido y lo devuelve con su tipo MIME.
+    /// Reads an embedded resource and returns it with its MIME type.
     /// </summary>
     private ActionResult ServeAsset(string key, string contentType, string? cacheBuster)
     {
@@ -85,13 +84,13 @@ public class WebAssetsController : ControllerBase
         var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
         if (stream is null)
         {
-            // No debería ocurrir nunca: significa que el archivo no se incrustó al compilar.
-            return NotFound($"Recurso no encontrado: {resourceName}");
+            // Should never happen: means the file was not embedded at build time.
+            return NotFound($"Resource not found: {resourceName}");
         }
 
-        // La versión del plugin como clave de caché: al actualizar el plugin cambia la URL
-        // y el navegador descarga la copia nueva sin que el usuario borre nada.
-        // No reflejamos el parámetro de consulta sin validar en cabeceras HTTP.
+        // Plugin version as cache key: updating the plugin changes the URL
+        // so the browser fetches the new copy without manual cache clearing.
+        // We do not reflect unvalidated query parameters into HTTP headers.
         var version = Plugin.VersionString;
 
         Response.Headers.CacheControl = "public, max-age=300";
