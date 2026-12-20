@@ -2,6 +2,7 @@
   {
     "guid": "f299f82b-8485-4547-be7c-14e0e10e3b2c",
     "name": "JellyRoulette",
+    "imageUrl": "https://raw.githubusercontent.com/Amahr/JellyRoulette/main/docs/logo.svg",
     "description": "3D poster roulette built into the Jellyfin header: choose genre, media type, library, and unwatched-only filter, and let chance pick what to watch.",
     "overview": "Random movie and series roulette for the Jellyfin web interface",
     "owner": "Amahr",
@@ -9,11 +10,11 @@
     "versions": [
       {
         "version": "1.1.0.0",
-        "changelog": "Multi-language support (ES/EN) with browser detection, localized genre metadata, and ring that only refills when filters change.",
+        "changelog": "Soporte multi-idioma (ES/EN) con detección del navegador, géneros reconocidos con metadatos en español y anillo que se rellena solo al cambiar filtros.",
         "targetAbi": "10.11.0.0",
-        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.1.0/jellyroulette_10.11.zip",
-        "checksum": "D92539FD61ED5CDD31AC8D2025E53CE3",
-        "timestamp": "2026-10-16T23:13:45Z"
+        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.1/jellyroulette_10.11.zip",
+        "checksum": "9ADE01F086EEF9BFD12472B9D3D007A7",
+        "timestamp": "2026-12-20T06:26:21Z"
       }
     ]
   }
