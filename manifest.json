@@ -13,8 +13,8 @@
         "changelog": "Fix 3D carousel winner lock-in alignment and eager poster loading, polish 3D carousel visuals, and add celebratory winning effects.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.2/jellyroulette_12.zip",
-        "checksum": "9B6470E71C2AAF7B24F06F0954C1AC32",
-        "timestamp": "2026-12-20T06:26:21Z"
+        "checksum": "8436AEED155F22D9218EB91F6DAB46FB",
+        "timestamp": "2026-12-20T07:41:11Z"
       }
     ]
   }
