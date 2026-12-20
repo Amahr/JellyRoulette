@@ -5,7 +5,7 @@
 ![.NET](https://img.shields.io/badge/.NET-10%20%7C%209-512BD4)
 ![Docs](https://img.shields.io/badge/docs-English%20%7C%20Espa%C3%B1ol%20%7C%20German-blue)
 
-**English** · [Español](README.es.md)
+**English** · [Deutsch](README.de.md) · [Español](README.es.md)
 
 ![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20ES-orange)
 
