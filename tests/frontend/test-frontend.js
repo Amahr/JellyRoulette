@@ -214,12 +214,13 @@ async function run(layout, mobile) {
     cards.forEach((c, i) => { if (c.dataset.id === 'item-7') winnerPos = i; });
     check('el ganador está en el anillo', winnerPos >= 0);
 
-    // La carta i queda delante cuando angle ≡ i*step (mod 360)
-    const expected = (winnerPos * step) % 360;
-    const actual = ((angle % 360) + 360) % 360;
-    const diff = Math.min(Math.abs(actual - expected), 360 - Math.abs(actual - expected));
-    check('la ruleta se detuvo exactamente en el ganador', diff < 0.6,
-        'angle=' + actual.toFixed(3) + ' esperado=' + expected.toFixed(3) + ' cartas=' + cards.length);
+    // La carta i queda delante (0° efectivos) cuando (angle + i*step) ≡ 0 (mod 360)
+    const effective = ((angle + winnerPos * step) % 360 + 360) % 360;
+    const diff = Math.min(effective, 360 - effective);
+    const winnerCardEl = cards[winnerPos];
+    check('la ruleta se detuvo exactamente en el ganador (0° efectivos y data-tier="0")',
+        diff < 0.6 && winnerCardEl && winnerCardEl.dataset.tier === '0',
+        'angle=' + angle.toFixed(3) + ' effective=' + effective.toFixed(3) + ' tier=' + (winnerCardEl && winnerCardEl.dataset.tier) + ' cartas=' + cards.length);
 
     const ringImgs = Array.from(ring.querySelectorAll('img'));
     const allImgs = Array.from(overlay.querySelectorAll('img'));
@@ -232,7 +233,7 @@ async function run(layout, mobile) {
     check('4 actions (Play / View details / Spin again / Exclude & re-spin)', actions.length === 4, 'got: ' + actions.length);
 
     actions[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2600));
+    await new Promise((r) => setTimeout(r, 2800));
     check('«Girar otra vez» vuelve a mostrar resultado', w.document.getElementById('jr-result').dataset.show === 'true');
 
     // --- Prueba de estrés: el ganador debe quedar delante SIEMPRE, también
@@ -241,7 +242,7 @@ async function run(layout, mobile) {
     let stressDetail = '';
     for (let round = 0; round < 6; round++) {
         w.JellyRoulette.spin();
-        await new Promise((r) => setTimeout(r, 2400));
+        await new Promise((r) => setTimeout(r, 2800));
 
         const ring2 = overlay.querySelector('.jr-ring');
         const cards2 = ring2.querySelectorAll('.jr-card');
@@ -249,17 +250,73 @@ async function run(layout, mobile) {
         const ang2 = parseFloat(ring2.style.getPropertyValue('--jr-angle')) || 0;
         const winnerCard = ring2.querySelector('.jr-card--winner');
         const pos = winnerCard ? Array.prototype.indexOf.call(cards2, winnerCard) : -1;
-        const exp = ((pos * step2) % 360 + 360) % 360;
-        const act = ((ang2 % 360) + 360) % 360;
-        const d = Math.min(Math.abs(act - exp), 360 - Math.abs(act - exp));
-        if (pos < 0 || d >= 0.6) {
+        const eff = ((ang2 + pos * step2) % 360 + 360) % 360;
+        const d = Math.min(eff, 360 - eff);
+        if (pos < 0 || d >= 0.6 || winnerCard.dataset.tier !== '0') {
             stressOk = false;
             stressDetail = 'ronda ' + round + ': pos=' + pos + ' cartas=' + cards2.length +
-                ' ángulo=' + act.toFixed(2) + ' esperado=' + exp.toFixed(2);
+                ' ángulo=' + ang2.toFixed(2) + ' eff=' + eff.toFixed(2) + ' tier=' + (winnerCard && winnerCard.dataset.tier);
             break;
         }
     }
-    check('6 tiradas seguidas paran en el ganador', stressOk, stressDetail);
+    check('6 tiradas seguidas paran en el ganador (0° efectivos y data-tier="0")', stressOk, stressDetail);
+
+    // --- Regresión: índices no triviales (no 0 ni n/2), eager-load en índice >= 8 y resize ---
+    if (!mobile) {
+        const origRandom = w.Math.random;
+        const nonTrivialFractions = [0.15, 0.72, 0.91];
+        let nonTrivialOk = true;
+        let nonTrivialDetail = '';
+        let eagerWinnerOk = true;
+        let eagerDetail = '';
+        for (const frac of nonTrivialFractions) {
+            w.Math.random = () => frac;
+            w.JellyRoulette.spin();
+            await new Promise((r) => setTimeout(r, 2800));
+
+            const r3 = overlay.querySelector('.jr-ring');
+            const c3 = r3.querySelectorAll('.jr-card');
+            const s3 = 360 / c3.length;
+            const a3 = parseFloat(r3.style.getPropertyValue('--jr-angle')) || 0;
+            const wc3 = r3.querySelector('.jr-card--winner');
+            const p3 = wc3 ? Array.prototype.indexOf.call(c3, wc3) : -1;
+            const eff3 = ((a3 + p3 * s3) % 360 + 360) % 360;
+            const d3 = Math.min(eff3, 360 - eff3);
+            const tier0Count = Array.from(c3).filter((c) => c.dataset.tier === '0').length;
+            if (p3 < 0 || d3 >= 0.6 || !wc3 || wc3.dataset.tier !== '0' || tier0Count !== 1) {
+                nonTrivialOk = false;
+                nonTrivialDetail = 'frac=' + frac + ' pos=' + p3 + '/' + c3.length + ' eff=' + eff3.toFixed(2) + ' tier=' + (wc3 && wc3.dataset.tier) + ' tier0Count=' + tier0Count;
+                break;
+            }
+            if (p3 >= 8) {
+                const wImg = wc3.querySelector('img');
+                if (!wImg || wImg.loading !== 'eager') {
+                    eagerWinnerOk = false;
+                    eagerDetail = 'pos=' + p3 + ' loading=' + (wImg && wImg.loading);
+                }
+            }
+        }
+        w.Math.random = origRandom;
+        check('índices no triviales alinean a 0° efectivos con único data-tier="0"', nonTrivialOk, nonTrivialDetail);
+        check('póster ganador en índice >= 8 usa loading="eager"', eagerWinnerOk, eagerDetail);
+
+        // Resize manteniendo alineación
+        w.innerWidth = 520;
+        w.dispatchEvent(new w.Event('resize'));
+        await new Promise((r) => setTimeout(r, 240));
+        const rResize = overlay.querySelector('.jr-ring');
+        const cResize = rResize.querySelectorAll('.jr-card');
+        const wcResize = rResize.querySelector('.jr-card--winner');
+        const pResize = wcResize ? Array.prototype.indexOf.call(cResize, wcResize) : -1;
+        const aResize = parseFloat(rResize.style.getPropertyValue('--jr-angle')) || 0;
+        const sResize = 360 / cResize.length;
+        const effResize = ((aResize + pResize * sResize) % 360 + 360) % 360;
+        const dResize = Math.min(effResize, 360 - effResize);
+        check('resize mantiene al ganador alineado a 0° y data-tier="0"',
+            pResize >= 0 && dResize < 0.6 && wcResize.dataset.tier === '0',
+            'pos=' + pResize + '/' + cResize.length + ' eff=' + effResize.toFixed(2));
+        w.innerWidth = 1280;
+    }
 
     // Cierre con ESC
     w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -353,7 +410,7 @@ async function runExtraFiltersAndExclusionCheck() {
     await new Promise((r) => setTimeout(r, 350));
 
     w.JellyRoulette.spin();
-    await new Promise((r) => setTimeout(r, 2500));
+    await new Promise((r) => setTimeout(r, 2800));
 
     const spinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
     check('spin includes maxRuntimeMinutes=120', /maxRuntimeMinutes=120/.test(spinCall), spinCall);
@@ -363,7 +420,7 @@ async function runExtraFiltersAndExclusionCheck() {
     const excludeBtn = overlay.querySelector('.jr-btn-exclude');
     check('exclude & re-spin button present on winner card', !!excludeBtn);
     excludeBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2500));
+    await new Promise((r) => setTimeout(r, 2800));
 
     check('item-7 added to session excludedIds', w.JellyRoulette.state.excludedIds.indexOf('item-7') !== -1);
     const excludeSpinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
@@ -384,7 +441,7 @@ async function runExtraFiltersAndExclusionCheck() {
 
     w.__forceEmptySpin = false;
     resetBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2500));
+    await new Promise((r) => setTimeout(r, 2800));
     check('reset button clears excludedIds and spins again',
         w.JellyRoulette.state.excludedIds.length === 0 &&
         w.document.getElementById('jr-result').dataset.show === 'true');

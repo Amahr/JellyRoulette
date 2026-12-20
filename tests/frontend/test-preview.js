@@ -66,11 +66,10 @@ function check(name, cond, extra) {
     const step = 360 / all.length;
     const pos = winnerCard ? Array.prototype.indexOf.call(all, winnerCard) : -1;
     const ang = parseFloat(ring.style.getPropertyValue('--jr-angle')) || 0;
-    const exp = ((pos * step) % 360 + 360) % 360;
-    const act = ((ang % 360) + 360) % 360;
-    const diff = Math.min(Math.abs(act - exp), 360 - Math.abs(act - exp));
-    check('parada exacta en el ganador (demo)', pos >= 0 && diff < 0.6,
-        'pos=' + pos + ' ang=' + act.toFixed(2) + ' exp=' + exp.toFixed(2));
+    const eff = ((ang + pos * step) % 360 + 360) % 360;
+    const diff = Math.min(eff, 360 - eff);
+    check('parada exacta en el ganador (demo)', pos >= 0 && diff < 0.6 && winnerCard.dataset.tier === '0',
+        'pos=' + pos + ' ang=' + ang.toFixed(2) + ' eff=' + eff.toFixed(2) + ' tier=' + (winnerCard && winnerCard.dataset.tier));
 
     check('sin errores tras la tirada', errors.length === 0, errors.join(' | '));
 

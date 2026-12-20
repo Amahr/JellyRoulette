@@ -81,12 +81,12 @@
       <_MetaPath>$(PublishDir)meta.json</_MetaPath>
       <_MetaJson>{
   "category": "General",
-  "changelog": "Soporte multi-idioma (ES/EN) con detección del navegador, géneros reconocidos con metadatos en español y anillo que se rellena solo al cambiar filtros.",
-  "description": "Añade una ruleta animada a la interfaz web de Jellyfin: elige género, tipo de medio y estado de visualización y deja que el azar decida qué ver.",
+  "changelog": "Fix 3D carousel winner lock-in alignment and eager poster loading, polish 3D carousel visuals, and add celebratory winning effects.",
+  "description": "3D poster roulette built into the Jellyfin header: choose genre, media type, library, and unwatched-only filter, and let chance pick what to watch.",
   "id": "$(PluginGuid)",
   "name": "JellyRoulette",
-  "overview": "Ruleta aleatoria de películas y series integrada en la web de Jellyfin",
-  "owner": "JellyRoulette",
+  "overview": "Random movie and series roulette for the Jellyfin web interface",
+  "owner": "Amahr",
   "targetAbi": "$(PluginTargetAbi)",
   "timestamp": "$([System.DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))",
   "version": "$(Version)",

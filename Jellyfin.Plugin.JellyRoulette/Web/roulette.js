@@ -626,7 +626,23 @@
         var resizeTimer = null;
         window.addEventListener('resize', function () {
             window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(function () {
-                if (!state.open) return; computeGeometry(); layoutRing(false);
+                if (!state.open) return;
+                var prevN = geometry.n;
+                var prevFront = state.frontIndex;
+                computeGeometry();
+                if (state.phase === 'shuffling' || state.phase === 'settling') {
+                    layoutRing(true);
+                    return;
+                }
+                if (geometry.n !== ringItems.length) {
+                    buildRing();
+                }
+                if (state.winner && state.winnerIndex >= 0 && state.winnerIndex < geometry.n) {
+                    state.theta = -state.winnerIndex * geometry.step;
+                } else if (prevN !== geometry.n && prevFront >= 0 && geometry.n > 0) {
+                    state.theta = -(prevFront % geometry.n) * geometry.step;
+                }
+                layoutRing(true);
             }, 140);
         });
 
@@ -722,11 +738,14 @@
         }
         var posterWidth = Math.round(geometry.cardW * (window.devicePixelRatio > 1.6 ? 1.6 : 1.25));
         items.forEach(function (item, index) {
+            var isWinner = !!(state.winner && item === state.winner);
             var card = el('div', 'jr-card'); card.style.setProperty('--jr-i', String(index)); card.dataset.index = String(index);
-            if (state.winner && item === state.winner) card.classList.add('jr-card--winner');
+            if (isWinner) card.classList.add('jr-card--winner');
             var url = posterUrl(item, posterWidth);
             if (url) {
-                var img = document.createElement('img'); img.alt = ''; img.loading = index < 8 ? 'eager' : 'lazy'; img.decoding = 'async'; img.src = url;
+                var img = document.createElement('img'); img.alt = ''; img.loading = (index < 8 || isWinner) ? 'eager' : 'lazy'; img.decoding = 'async';
+                if (isWinner) { img.fetchPriority = 'high'; }
+                img.src = url;
                 img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); card.appendChild(placeholder(item)); });
                 card.appendChild(img);
             } else { card.appendChild(placeholder(item)); }
@@ -740,9 +759,9 @@
     function layoutRing(force) {
         els.ring.style.setProperty('--jr-angle', state.theta.toFixed(2) + 'deg');
         if (geometry.n <= 0 || ringItems.length === 0) return;
-        var front = Math.round(state.theta / geometry.step) % geometry.n; if (front < 0) front += geometry.n;
+        var front = Math.round(-state.theta / geometry.step) % geometry.n; if (front < 0) front += geometry.n;
         if (!force && front === state.frontIndex) return; state.frontIndex = front;
-        if (!state.reducedMotion) { els.pointer.classList.add('jr-tick'); window.setTimeout(function () { els.pointer.classList.remove('jr-tick'); }, 70); }
+        if (!state.reducedMotion) { els.pointer.classList.add('jr-tick'); window.setTimeout(function () { els.pointer.classList.remove('jr-tick'); }, 80); }
         for (var i = 0; i < ringItems.length; i++) {
             var raw = Math.abs(i - front); var d = Math.min(raw, ringItems.length - raw);
             var tier = d <= 0.5 ? 0 : (d <= 1.5 ? 1 : 2); ringItems[i].dataset.tier = String(tier);
@@ -767,17 +786,17 @@
     }
     function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } tween = null; }
     function easeOutQuint(p) { return 1 - Math.pow(1 - p, 5); }
-    function easeInOutSine(p) { return -(Math.cos(Math.PI * p) - 1) / 2; }
+    function easeOutCubic(p) { return 1 - Math.pow(1 - p, 3); }
 
     function settleOn(index, duration, onDone) {
-        var step = geometry.step; var base = index * step;
+        var step = geometry.step; var base = -index * step;
         var minExtra = 360 * 3; var k = Math.ceil((state.theta + minExtra - base) / 360);
-        var target = base + 360 * k; var overshoot = target + Math.min(9, step * 0.45);
-        var mainMs = Math.round(duration * 0.86); var backMs = duration - mainMs;
+        var target = base + 360 * k; var overshoot = target + Math.min(8, step * 0.36);
+        var mainMs = Math.round(duration * 0.84); var backMs = duration - mainMs;
         tween = {
             start: performance.now(), duration: mainMs, from: state.theta, to: overshoot, ease: easeOutQuint,
             onDone: function () {
-                tween = { start: performance.now(), duration: Math.max(160, backMs), from: overshoot, to: target, ease: easeInOutSine, onDone: onDone };
+                tween = { start: performance.now(), duration: Math.max(180, backMs), from: overshoot, to: target, ease: easeOutCubic, onDone: onDone };
             }
         };
         startLoop();
@@ -934,7 +953,64 @@
         setStatus(STR.matches(state.total));
         state.winner = data.winner; state.pool = buildPool(data, false); buildRing();
         var duration = clamp(state.spinDuration, 1600, 9000); state.phase = 'settling'; els.ring.classList.remove('jr-spinning');
-        settleOn(state.winnerIndex, duration, function () { window.setTimeout(function () { revealWinner(data.winner); }, 180); });
+        settleOn(state.winnerIndex, duration, function () {
+            if (!state.reducedMotion) {
+                triggerCelebration();
+                lockTimer = window.setTimeout(function () { revealWinner(data.winner); }, 420);
+            } else {
+                revealWinner(data.winner);
+            }
+        });
+    }
+
+    var lockTimer = null; var confettiTimer = null;
+    function clearCelebration(keepConfetti) {
+        window.clearTimeout(lockTimer); lockTimer = null;
+        if (els.ring) els.ring.classList.remove('jr-locked');
+        if (els.stage) els.stage.classList.remove('jr-locked');
+        if (els.pointer) els.pointer.classList.remove('jr-locked');
+        if (!keepConfetti) {
+            window.clearTimeout(confettiTimer); confettiTimer = null;
+            if (els.stage) {
+                var old = els.stage.querySelectorAll('.jr-confetti');
+                for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+            }
+        }
+    }
+
+    function triggerCelebration() {
+        clearCelebration(false);
+        if (state.reducedMotion || !els.stage) return;
+        if (els.ring) els.ring.classList.add('jr-locked');
+        els.stage.classList.add('jr-locked');
+        if (els.pointer) els.pointer.classList.add('jr-locked');
+
+        var burst = el('div', 'jr-confetti');
+        burst.setAttribute('aria-hidden', 'true');
+        var palette = [
+            'var(--jr-accent)',
+            'var(--jr-gold)',
+            'color-mix(in srgb, var(--jr-accent) 72%, var(--jr-text))',
+            'color-mix(in srgb, var(--jr-gold) 72%, var(--jr-text))'
+        ];
+        var count = 26;
+        for (var i = 0; i < count; i++) {
+            var p = document.createElement('span');
+            p.className = 'jr-confetti-piece';
+            var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+            var dist = 90 + Math.random() * 140;
+            p.style.setProperty('--jr-cx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+            p.style.setProperty('--jr-cy', (Math.sin(angle) * dist - 28).toFixed(1) + 'px');
+            p.style.setProperty('--jr-cr', Math.round((Math.random() - 0.5) * 520) + 'deg');
+            p.style.setProperty('--jr-cd', Math.round(Math.random() * 90) + 'ms');
+            p.style.setProperty('--jr-cc', palette[i % palette.length]);
+            burst.appendChild(p);
+        }
+        els.stage.appendChild(burst);
+        confettiTimer = window.setTimeout(function () {
+            if (burst.parentNode) burst.parentNode.removeChild(burst);
+            confettiTimer = null;
+        }, 1450);
     }
 
     function fail(err) {
@@ -943,10 +1019,11 @@
         showNotice('error', STR.errorTitle, is401 ? STR.unauthorizedText : STR.errorText + ' (' + ((err && err.message) || 'error') + ')', STR.retry, function () { hideNotice(); spin(); });
     }
 
-    function stopSpinVisuals() { stopLoop(); els.ring.classList.remove('jr-spinning'); els.overlay.classList.remove('jr-shuffling'); }
+    function stopSpinVisuals() { clearCelebration(false); stopLoop(); els.ring.classList.remove('jr-spinning'); els.overlay.classList.remove('jr-shuffling'); }
     function resetSpinButton() { els.spinBtn.disabled = false; els.spinBtn.innerHTML = ICON.dice; els.spinBtn.appendChild(el('span', null, STR.spin)); }
 
     function revealWinner(item) {
+        clearCelebration(true);
         stopLoop(); els.overlay.classList.remove('jr-shuffling');
         els.ring.style.transition = 'opacity .32s ease, transform .42s ease'; els.ring.style.opacity = '0';
         els.viewport.style.transition = 'opacity .32s ease, transform .42s ease'; els.viewport.style.opacity = '0'; els.viewport.style.transform = 'scale(.82)';
@@ -958,6 +1035,7 @@
     }
 
     function hideResult() {
+        clearCelebration(false);
         if (!els.result) return; els.result.dataset.show = 'false'; els.result.textContent = '';
         if (els.ring) { els.ring.style.transition = ''; els.ring.style.opacity = ''; }
         if (els.viewport) { els.viewport.style.transition = ''; els.viewport.style.opacity = ''; els.viewport.style.transform = ''; }

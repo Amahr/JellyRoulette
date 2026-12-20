@@ -551,18 +551,23 @@ button.jr-mui-button {
     top: clamp(-2px, 1vh, 10px);
     left: 50%;
     transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 13px solid transparent;
-    border-right: 13px solid transparent;
-    border-top: 20px solid var(--jr-gold);
-    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .6));
+    width: 26px;
+    height: 20px;
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    background: linear-gradient(180deg, var(--jr-gold), color-mix(in srgb, var(--jr-gold) 72%, var(--jr-text)));
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .65)) drop-shadow(0 0 8px var(--jr-accent-line));
     z-index: 5;
-    transition: transform .09s ease-out;
+    transform-origin: 50% 0;
+    transition: transform .09s cubic-bezier(.22, 1.35, .36, 1), filter .2s ease, opacity .32s ease;
 }
 
 .jr-pointer.jr-tick {
-    transform: translateX(-50%) scaleY(.72);
+    transform: translateX(-50%) translateY(2px) scaleY(.76) scaleX(1.08);
+}
+
+.jr-pointer.jr-locked {
+    transform: translateX(-50%) translateY(3px) scale(1.16);
+    filter: drop-shadow(0 4px 12px var(--jr-accent)) drop-shadow(0 0 14px var(--jr-gold));
 }
 
 /* Halo de suelo */
@@ -576,6 +581,12 @@ button.jr-mui-button {
     background: radial-gradient(50% 50% at 50% 50%, var(--jr-accent-soft), transparent 72%);
     filter: blur(6px);
     pointer-events: none;
+    transition: transform .35s ease, opacity .35s ease, filter .35s ease;
+}
+
+.jr-stage.jr-locked .jr-floor {
+    transform: translateX(-50%) scale(1.18);
+    filter: blur(8px) brightness(1.35);
 }
 
 .jr-ring-viewport {
@@ -601,23 +612,110 @@ button.jr-mui-button {
     border-radius: var(--jr-radius);
     overflow: hidden;
     background: linear-gradient(160deg, var(--jr-surface-2), var(--jr-surface));
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .5);
+    border: 1px solid color-mix(in srgb, var(--jr-text) 14%, transparent);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .52);
     transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(var(--jr-ring-radius));
     backface-visibility: hidden;
-    transition: opacity .2s ease, filter .2s ease, box-shadow .2s ease;
-    opacity: .4;
-    filter: saturate(.55) brightness(.6);
+    transition: opacity .22s ease, filter .22s ease, box-shadow .24s ease, border-color .24s ease, transform .28s cubic-bezier(.22, 1.28, .36, 1);
+    opacity: .34;
+    filter: saturate(.45) brightness(.52);
+}
+
+/* Sutil brillo vítreo en el borde superior izquierdo de cada póster */
+.jr-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--jr-text) 18%, transparent) 0%, transparent 44%);
+    pointer-events: none;
+    z-index: 2;
 }
 
 .jr-card[data-tier="1"] {
-    opacity: .78;
-    filter: saturate(.85) brightness(.82);
+    opacity: .76;
+    filter: saturate(.82) brightness(.8);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .58);
 }
 
 .jr-card[data-tier="0"] {
     opacity: 1;
     filter: none;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, .6), 0 0 0 2px var(--jr-accent-line);
+    border-color: var(--jr-accent-line);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .72), 0 0 0 2px var(--jr-accent-line), 0 0 26px var(--jr-accent-soft);
+}
+
+/* Destello y pulso al fijar el ganador antes de abrir la ficha */
+.jr-ring.jr-locked .jr-card:not(.jr-card--winner) {
+    opacity: .22;
+    filter: saturate(.35) brightness(.42);
+}
+
+.jr-ring.jr-locked .jr-card--winner[data-tier="0"] {
+    border-color: var(--jr-gold);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, .8), 0 0 0 2.5px var(--jr-gold), 0 0 38px var(--jr-accent-line);
+    animation: jr-winner-pulse .42s cubic-bezier(.22, 1.32, .36, 1) forwards;
+}
+
+@keyframes jr-winner-pulse {
+    0% {
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(var(--jr-ring-radius)) scale(1);
+    }
+    55% {
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 22px)) scale(1.07);
+    }
+    100% {
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 14px)) scale(1.04);
+    }
+}
+
+/* Confeti ligero al acertar (solo CSS + tokens del tema) */
+.jr-confetti {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.jr-confetti-piece {
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--jr-cc, var(--jr-accent));
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.4);
+    animation: jr-confetti-burst 1.25s cubic-bezier(.16, .88, .3, 1) var(--jr-cd, 0ms) forwards;
+}
+
+.jr-confetti-piece:nth-child(3n) {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.jr-confetti-piece:nth-child(4n) {
+    width: 10px;
+    height: 5px;
+}
+
+@keyframes jr-confetti-burst {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.4) rotate(0deg);
+    }
+    14% {
+        opacity: 1;
+    }
+    80% {
+        opacity: .92;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--jr-cx, 0px)), calc(-50% + var(--jr-cy, 0px) + 54px)) scale(.85) rotate(var(--jr-cr, 240deg));
+    }
 }
 
 .jr-card img {
@@ -772,12 +870,12 @@ button.jr-mui-button {
 }
 
 .jr-result[data-show="true"] .jr-hero {
-    animation: jr-reveal .62s cubic-bezier(.22, 1.2, .36, 1) forwards;
+    animation: jr-reveal .48s cubic-bezier(.22, 1.18, .36, 1) forwards;
 }
 
 @keyframes jr-reveal {
-    0% { transform: translateY(26px) scale(.9) rotateX(9deg); opacity: 0; }
-    60% { opacity: 1; }
+    0% { transform: translateY(20px) scale(.92) rotateX(6deg); opacity: 0; }
+    65% { opacity: 1; }
     100% { transform: translateY(0) scale(1) rotateX(0); opacity: 1; }
 }
 
@@ -1161,6 +1259,10 @@ button.jr-mui-button {
     }
 
     .jr-card:not(.jr-card--winner) {
+        display: none;
+    }
+
+    .jr-confetti {
         display: none;
     }
 }
