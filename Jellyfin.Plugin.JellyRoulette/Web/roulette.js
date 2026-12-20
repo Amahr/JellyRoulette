@@ -1,37 +1,5 @@
-// ==========================================
-// SISTEMA DE TRADUCCIÓN (I18N)
-// ==========================================
-let i18nDict = {};
-let currentLang = 'en';
-
-async function initI18n() {
-    const browserLang = (navigator.language || navigator.userLanguage || 'en').split('-')[0].toLowerCase();
-    currentLang = ['es', 'en'].includes(browserLang) ? browserLang : 'en';
-    
-    if (typeof fetch !== 'function') return;
-    
-    try {
-        const response = await fetch(`/JellyRoulette/Translations?lang=${currentLang}`);
-        if (response.ok) {
-            i18nDict = await response.json();
-        } else {
-            const fallback = await fetch(`/JellyRoulette/Translations?lang=en`);
-            i18nDict = await fallback.json();
-        }
-    } catch (e) {
-        console.warn("JellyRoulette: Fallo al cargar traducciones, usando claves por defecto.", e);
-    }
-}
-
-function t(key) {
-    return i18nDict[key] || key;
-}
-
-initI18n();
-// ==========================================
-
 /* =========================================================================
-   JellyRoulette — roulette.js (interfaz completa)
+   JellyRoulette — roulette.js (full UI)
    ========================================================================= */
 (function () {
     'use strict';
@@ -43,8 +11,109 @@ initI18n();
 
     var LOG = '[JellyRoulette]';
 
+    // ==========================================
+    // I18N SYSTEM (encapsulated inside the IIFE)
+    // ==========================================
+    var FALLBACK_EN = {
+        title_a: 'Jelly',
+        title_b: 'Roulette',
+        close: 'Close',
+        filter_genre: 'Genre',
+        genre_all: 'All',
+        filter_type: 'Type',
+        type_movie: 'Movies',
+        type_series: 'Series',
+        type_both: 'Both',
+        filter_status: 'Status',
+        filter_unwatched: 'Unwatched only',
+        filter_library: 'Library',
+        library_all: 'All libraries',
+        filter_runtime: 'Max runtime',
+        runtime_any: 'Any runtime',
+        runtime_90: '≤ 90 min',
+        runtime_120: '≤ 120 min',
+        runtime_150: '≤ 150 min',
+        filter_decade: 'Era',
+        decade_any: 'Any year',
+        decade_2020s: '2020s',
+        decade_2010s: '2010s',
+        decade_2000s: '2000s',
+        decade_1990s: '1990s',
+        decade_classic: 'Classic (< 1990)',
+        filter_rating: 'Min rating',
+        rating_any: 'Any rating',
+        rating_6: '★ 6+',
+        rating_7: '★ 7+',
+        rating_8: '★ 8+',
+        spin_button: 'Spin!',
+        spinning: 'Spinning…',
+        shuffling: 'Shuffling your library…',
+        matches_1: '1 title matches your filters',
+        matches_n: '{n} titles match your filters',
+        winner_kicker: 'The roulette has decided',
+        winner_movie: 'Movie',
+        winner_series: 'Series',
+        view_details: 'View details',
+        play: 'Play',
+        spin_again: 'Spin again',
+        exclude_respin: 'Exclude & re-spin',
+        no_results: 'Nothing here…',
+        empty_text: 'No title in your library matches these filters. Try removing genres, changing the media type, or disabling "Unwatched only".',
+        all_excluded_title: 'All matching titles excluded',
+        all_excluded_text: 'You have excluded every title matching these filters for this session. Reset excluded titles or adjust your filters.',
+        reset_excluded: 'Reset excluded titles',
+        error_title: "It didn't spin",
+        error_text: "We couldn't query the library. Check that the plugin is active and try again.",
+        unauthorized_text: 'It seems your session has expired. Reload the Jellyfin page and try again.',
+        loading_genres: 'Loading genres…',
+        no_genres: 'No genres found. Are there any movie or series libraries scanned?',
+        hint: 'Shortcut: Ctrl + Shift + J',
+        minutes: 'min',
+        seen: 'Seen',
+        favorite: 'Favorite',
+        retry: 'Retry'
+    };
+
+    var i18nDict = {};
+    var currentLang = 'en';
+
+    function translationsBase() {
+        if (JR.base) return String(JR.base).replace(/\/$/, '');
+        return '/JellyRoulette';
+    }
+
+    async function initI18n() {
+        var browserLang = (navigator.language || navigator.userLanguage || 'en').split('-')[0].toLowerCase();
+        currentLang = (browserLang === 'es' || browserLang === 'de' || browserLang === 'en') ? browserLang : 'en';
+
+        if (typeof fetch !== 'function') return;
+
+        var base = translationsBase();
+        try {
+            var response = await fetch(base + '/Translations?lang=' + encodeURIComponent(currentLang));
+            if (response.ok) {
+                i18nDict = await response.json();
+            } else {
+                var fallback = await fetch(base + '/Translations?lang=en');
+                if (fallback.ok) {
+                    i18nDict = await fallback.json();
+                }
+            }
+        } catch (e) {
+            if (window.console && console.warn) {
+                console.warn(LOG, 'Failed to load translations, falling back to English defaults.', e);
+            }
+        }
+    }
+
+    function t(key) {
+        return i18nDict[key] || FALLBACK_EN[key] || key;
+    }
+
+    initI18n();
+
     /* ==================================================================
-       1. Textos y utilidades (Ahora usan getters para evaluar t() en tiempo real)
+       1. UI strings and utilities (getters evaluate t() dynamically)
        ================================================================== */
     var STR = {
         get titleA() { return t('title_a'); },
@@ -60,11 +129,28 @@ initI18n();
         get watchedOnly() { return t('filter_unwatched'); },
         get library() { return t('filter_library'); },
         get libraryAll() { return t('library_all'); },
+        get filterRuntime() { return t('filter_runtime'); },
+        get runtimeAny() { return t('runtime_any'); },
+        get runtime90() { return t('runtime_90'); },
+        get runtime120() { return t('runtime_120'); },
+        get runtime150() { return t('runtime_150'); },
+        get filterDecade() { return t('filter_decade'); },
+        get decadeAny() { return t('decade_any'); },
+        get decade2020s() { return t('decade_2020s'); },
+        get decade2010s() { return t('decade_2010s'); },
+        get decade2000s() { return t('decade_2000s'); },
+        get decade1990s() { return t('decade_1990s'); },
+        get decadeClassic() { return t('decade_classic'); },
+        get filterRating() { return t('filter_rating'); },
+        get ratingAny() { return t('rating_any'); },
+        get rating6() { return t('rating_6'); },
+        get rating7() { return t('rating_7'); },
+        get rating8() { return t('rating_8'); },
         get spin() { return t('spin_button'); },
         get spinning() { return t('spinning'); },
         get shuffling() { return t('shuffling'); },
         matches: function (n) {
-            var locale = currentLang === 'es' ? 'es-ES' : 'en-US';
+            var locale = currentLang === 'es' ? 'es-ES' : (currentLang === 'de' ? 'de-DE' : 'en-US');
             return n === 1 ? t('matches_1') : t('matches_n').replace('{n}', n.toLocaleString(locale));
         },
         get winnerKicker() { return t('winner_kicker'); },
@@ -73,8 +159,12 @@ initI18n();
         get openItem() { return t('view_details'); },
         get playItem() { return t('play'); },
         get spinAgain() { return t('spin_again'); },
+        get excludeRespin() { return t('exclude_respin'); },
         get emptyTitle() { return t('no_results'); },
         get emptyText() { return t('empty_text'); },
+        get allExcludedTitle() { return t('all_excluded_title'); },
+        get allExcludedText() { return t('all_excluded_text'); },
+        get resetExcluded() { return t('reset_excluded'); },
         get errorTitle() { return t('error_title'); },
         get errorText() { return t('error_text'); },
         get unauthorizedText() { return t('unauthorized_text'); },
@@ -83,7 +173,7 @@ initI18n();
         get hint() { return t('hint'); },
         get minutes() { return t('minutes'); },
         get seen() { return t('seen'); },
-        get retry() { return t('retry'); },        
+        get retry() { return t('retry'); },
         get favorite() { return t('favorite'); }
     };
 
@@ -123,10 +213,38 @@ initI18n();
         'tv movie': 'TV Movie'
     };
 
+    // Nombres de géneros en alemán (TMDb)
+    var GENRE_DE = {
+        'action': 'Action', 'action & adventure': 'Action & Abenteuer',
+        'adventure': 'Abenteuer', 'animation': 'Animation',
+        'anime': 'Anime', 'biography': 'Biografie',
+        'children': 'Kinder', 'comedy': 'Komödie',
+        'crime': 'Krimi', 'documentary': 'Dokumentarfilm',
+        'drama': 'Drama', 'family': 'Familie',
+        'fantasy': 'Fantasy', 'film noir': 'Film Noir',
+        'game show': 'Spielshow', 'history': 'Historie',
+        'holiday': 'Weihnachten', 'horror': 'Horror',
+        'kids': 'Kinder', 'music': 'Musik',
+        'musical': 'Musikfilm', 'mystery': 'Mystery',
+        'news': 'Nachrichten', 'reality': 'Reality',
+        'romance': 'Liebesfilm', 'sci-fi & fantasy': 'Sci-Fi & Fantasy',
+        'science fiction': 'Science-Fiction', 'soap': 'Seifenoper',
+        'sport': 'Sport', 'sports': 'Sport',
+        'suspense': 'Spannung', 'talk show': 'Talkshow',
+        'thriller': 'Thriller', 'tv movie': 'Fernsehfilm',
+        'war': 'Kriegsfilm', 'war & politics': 'Krieg & Politik',
+        'western': 'Western'
+    };
+
     // Índice inverso: 'animación' -> 'animation', 'terror' -> 'horror', etc.
     var GENRE_BY_ES = {};
     Object.keys(GENRE_ES).forEach(function (k) {
         GENRE_BY_ES[String(GENRE_ES[k][0]).toLowerCase()] = k;
+    });
+
+    var GENRE_BY_DE = {};
+    Object.keys(GENRE_DE).forEach(function (k) {
+        GENRE_BY_DE[String(GENRE_DE[k]).toLowerCase()] = k;
     });
 
     function genreLabel(name) {
@@ -139,13 +257,18 @@ initI18n();
         } else if (GENRE_BY_ES[key]) {
             engKey = GENRE_BY_ES[key];                      // metadatos en español
             hit = GENRE_ES[engKey];
+        } else if (GENRE_BY_DE[key]) {
+            engKey = GENRE_BY_DE[key];                      // metadatos en alemán
+            hit = GENRE_ES[engKey];
         }
         if (!hit) return { text: name, emoji: '🎲' };
 
         // El texto se muestra en el idioma de la interfaz; el emoji siempre sale del mapa.
         var text = currentLang === 'es'
             ? hit[0]
-            : (GENRE_EN_PRETTY[engKey] || engKey.replace(/(^|\s)\w/g, function (c) { return c.toUpperCase(); }));
+            : (currentLang === 'de' && GENRE_DE[engKey])
+                ? GENRE_DE[engKey]
+                : (GENRE_EN_PRETTY[engKey] || engKey.replace(/(^|\s)\w/g, function (c) { return c.toUpperCase(); }));
         return { text: text, emoji: hit[1] };
     }
 
@@ -179,6 +302,7 @@ initI18n();
         play: svg('<path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/>'),
         info: svg('<path d="M11 9h2V7h-2zm1 12a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm-1-6h2v-6h-2z"/>'),
         refresh: svg('<path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6a5.94 5.94 0 0 1 4.22 1.78L13 11h7V4z"/>'),
+        exclude: svg('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-5 9h10v2H7v-2z"/>'),
         sad: svg('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3.5 7A1.5 1.5 0 1 1 7 10.5 1.5 1.5 0 0 1 8.5 9zm7 0A1.5 1.5 0 1 1 14 10.5 1.5 1.5 0 0 1 15.5 9zM7.9 16.2a5.4 5.4 0 0 1 8.2 0l-1.3 1.2a3.6 3.6 0 0 0-5.6 0z"/>')
     };
 
@@ -236,45 +360,120 @@ initI18n();
         var c = apiClient(); var w = maxWidth || 320;
         if (c && typeof c.getImageUrl === 'function') {
             try {
-                var u = c.getImageUrl(item.id, { type: 'Primary', maxWidth: w, quality: 90 });
-                var token = accessToken();
-                if (token && u.indexOf('ApiKey=') === -1) u += (u.indexOf('?') === -1 ? '?' : '&') + 'ApiKey=' + encodeURIComponent(token);
-                return u;
+                return c.getImageUrl(item.id, { type: 'Primary', maxWidth: w, quality: 90 });
             } catch (e) {}
         }
         var base = serverAddress() + '/Items/' + encodeURIComponent(item.id) + '/Images/Primary';
-        return base + '?maxWidth=' + w + '&quality=90' + (accessToken() ? '&ApiKey=' + encodeURIComponent(accessToken()) : '');
+        return base + '?maxWidth=' + w + '&quality=90';
     }
 
     /* ==================================================================
-       3. Tema camaleón
+       3. Tema dinámico (MUI + Custom CSS + muestreo seguro para 10.11)
        ================================================================== */
+    var SAMPLED_VARS = [
+        '--jr-sampled-bg', '--jr-sampled-surface', '--jr-sampled-surface-2',
+        '--jr-sampled-accent', '--jr-sampled-accent-contrast',
+        '--jr-sampled-text', '--jr-sampled-text-dim',
+        '--jr-sampled-divider', '--jr-sampled-hover', '--jr-sampled-focus'
+    ];
+
+    function clearSampled(node) {
+        if (!node || !node.style) return;
+        for (var i = 0; i < SAMPLED_VARS.length; i++) {
+            node.style.removeProperty(SAMPLED_VARS[i]);
+        }
+        node.classList.remove('jr-sampled');
+    }
+
+    function isOpaqueColor(value) {
+        if (!value || value === 'transparent' || value === 'none') return false;
+        var m = String(value).match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+        if (!m) return true;
+        return m[4] === undefined || parseFloat(m[4]) > 0.05;
+    }
+
+    function probeStyle(className, prop) {
+        if (!document.body) return null;
+        var probe = document.createElement('div');
+        probe.className = className;
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(probe);
+        var value = null;
+        try {
+            var v = getComputedStyle(probe)[prop];
+            if (isOpaqueColor(v)) value = v;
+        } catch (e) { /* ignorable */ }
+        if (probe.parentNode) probe.parentNode.removeChild(probe);
+        return value;
+    }
+
+    function sampleFirst(selectors, prop, probeClass, fallback) {
+        for (var i = 0; i < selectors.length; i++) {
+            var node = document.querySelector(selectors[i]);
+            if (!node) continue;
+            var value = getComputedStyle(node)[prop];
+            if (isOpaqueColor(value)) return value;
+        }
+        if (probeClass) {
+            var probed = probeStyle(probeClass, prop);
+            if (probed) return probed;
+        }
+        return fallback;
+    }
+
     function applyTheme(root) {
+        if (!root) return;
         var cs = getComputedStyle(document.documentElement);
         var hasJfVars = false;
-        ['--jf-palette-primary-main', '--jf-palette-background-default'].forEach(function (v) { if (cs.getPropertyValue(v) && cs.getPropertyValue(v).trim()) hasJfVars = true; });
-        if (hasJfVars) { root.classList.remove('jr-sampled'); return; }
-        function sample(selector, prop, fallback) {
-            var node = document.querySelector(selector); if (!node) return fallback;
-            var value = getComputedStyle(node)[prop]; return value && value !== 'rgba(0, 0, 0, 0)' ? value : fallback;
+        ['--jf-palette-primary-main', '--jf-palette-background-default'].forEach(function (v) {
+            if (cs.getPropertyValue(v) && cs.getPropertyValue(v).trim()) hasJfVars = true;
+        });
+
+        var fab = document.getElementById('jr-fab');
+        if (hasJfVars) {
+            clearSampled(root);
+            if (fab) clearSampled(fab);
+            return;
         }
-        root.style.setProperty('--jr-bg', sample('html', 'backgroundColor', '#101010'));
-        root.style.setProperty('--jr-surface', sample('.backgroundContainer', 'backgroundColor', '#1c1c1c'));
-        root.style.setProperty('--jr-surface-2', sample('.skinHeader', 'backgroundColor', '#242424'));
-        root.style.setProperty('--jr-accent', sample('.button-submit', 'backgroundColor', '#00a4dc'));
-        root.style.setProperty('--jr-text', sample('.skinHeader', 'color', '#ffffff'));
-        var bg = getComputedStyle(root).getPropertyValue('--jr-bg').trim();
-        if (isLight(bg)) {
-            root.style.setProperty('--jr-veil', 'rgba(245, 247, 250, .82)'); root.style.setProperty('--jr-text-dim', 'rgba(0, 0, 0, .62)');
-            root.style.setProperty('--jr-divider', 'rgba(0, 0, 0, .14)'); root.style.setProperty('--jr-hover', 'rgba(0, 0, 0, .06)'); root.style.setProperty('--jr-accent-contrast', '#ffffff');
-        } else {
-            root.style.setProperty('--jr-veil', 'rgba(6, 8, 12, .8)'); root.style.setProperty('--jr-text-dim', 'rgba(255, 255, 255, .72)');
+
+        // Escribimos en --jr-sampled-* (nunca en --jr-*) para que cualquier
+        // Custom CSS del usuario que defina --jr-* o --accent tenga prioridad.
+        var bg = sampleFirst(['html', 'body', '.backgroundContainer'], 'backgroundColor', null, '#101010');
+        var surface = sampleFirst(['.dialog', '.mainDrawer', '.cardBox', '.backgroundContainer'], 'backgroundColor', 'dialog', '#1c1c1c');
+        var surface2 = sampleFirst(['.skinHeader', '.cardBox', '.mainDrawer'], 'backgroundColor', null, '#242424');
+        var accent = sampleFirst(['.button-submit', '.emby-tab-button-active', '.navMenuOption-selected'], 'backgroundColor', 'button-submit', '#00a4dc');
+        var text = sampleFirst(['body', '.skinHeader', 'html'], 'color', null, isLight(bg) ? '#101010' : '#ffffff');
+        var accentContrast = isLight(accent) ? '#101010' : '#ffffff';
+        var lightBg = isLight(bg);
+
+        var targets = fab ? [root, fab] : [root];
+        for (var tIdx = 0; tIdx < targets.length; tIdx++) {
+            var target = targets[tIdx];
+            target.style.setProperty('--jr-sampled-bg', bg);
+            target.style.setProperty('--jr-sampled-surface', surface);
+            target.style.setProperty('--jr-sampled-surface-2', surface2);
+            target.style.setProperty('--jr-sampled-accent', accent);
+            target.style.setProperty('--jr-sampled-accent-contrast', accentContrast);
+            target.style.setProperty('--jr-sampled-text', text);
+            if (lightBg) {
+                target.style.setProperty('--jr-sampled-text-dim', 'rgba(0, 0, 0, .64)');
+                target.style.setProperty('--jr-sampled-divider', 'rgba(0, 0, 0, .14)');
+                target.style.setProperty('--jr-sampled-hover', 'rgba(0, 0, 0, .06)');
+                target.style.setProperty('--jr-sampled-focus', 'rgba(0, 0, 0, .12)');
+            } else {
+                target.style.setProperty('--jr-sampled-text-dim', 'rgba(255, 255, 255, .72)');
+                target.style.setProperty('--jr-sampled-divider', 'rgba(255, 255, 255, .14)');
+                target.style.setProperty('--jr-sampled-hover', 'rgba(255, 255, 255, .08)');
+                target.style.setProperty('--jr-sampled-focus', 'rgba(255, 255, 255, .14)');
+            }
+            target.classList.add('jr-sampled');
         }
-        root.classList.add('jr-sampled');
     }
+
     function isLight(color) {
         var m = String(color).match(/[\d.]+/g); if (!m || m.length < 3) return false;
-        var r = +m[0], g = +m[1], b = +m[2]; return (0.299 * r + 0.587 * g + 0.114 * b) > 140;
+        var r = +m[0], g = +m[1], b = +m[2]; return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
     }
 
     /* ==================================================================
@@ -282,14 +481,41 @@ initI18n();
        ================================================================== */
     var state = {
         built: false, open: false, mediaType: 'both', unwatchedOnly: false, genres: [], libraryId: '',
+        maxRuntimeMinutes: '', decade: '', minRating: '', excludedIds: [],
         genreList: [], libraries: [], pool: [], winner: null, winnerIndex: 0, total: 0,
         phase: 'idle', theta: 0, velocity: 0, lastFrame: 0, frontIndex: -1,
         spinDuration: 4200, candidates: 28, reducedMotion: false, lastFocus: null, userTouched: false
+    };
+    var DECADE_RANGES = {
+        '2020s': { minYear: 2020, maxYear: 2029 },
+        '2010s': { minYear: 2010, maxYear: 2019 },
+        '2000s': { minYear: 2000, maxYear: 2009 },
+        '1990s': { minYear: 1990, maxYear: 1999 },
+        'classic': { minYear: null, maxYear: 1989 }
     };
     var els = {};
     var ringItems = [];
     var geometry = { n: 12, step: 30, cardW: 130, cardH: 195, radius: 300, scale: 1 };
     var MAX_GENRES = 48;
+
+    function buildFilterSelect(id, ariaLabel, options, onChange) {
+        var select = document.createElement('select');
+        select.id = id;
+        select.className = 'jr-select jr-select-compact';
+        select.setAttribute('aria-label', ariaLabel);
+        options.forEach(function (opt) {
+            var o = document.createElement('option');
+            o.value = opt[0];
+            o.textContent = opt[1];
+            select.appendChild(o);
+        });
+        select.addEventListener('change', function () {
+            state.userTouched = true;
+            onChange(select.value);
+            onFiltersChanged(false);
+        });
+        return select;
+    }
 
     function buildOverlay() {
         if (state.built) return;
@@ -300,7 +526,9 @@ initI18n();
         var top = el('div', 'jr-top');
         var logo = el('div', 'jr-logo');
         logo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="currentColor" opacity=".16"/><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><circle cx="16" cy="16" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>';
-        var title = el('h2', 'jr-title'); title.innerHTML = STR.titleA + '<em>' + STR.titleB + '</em>';
+        var title = el('h2', 'jr-title');
+        title.appendChild(document.createTextNode(STR.titleA));
+        title.appendChild(el('em', null, STR.titleB));
         logo.appendChild(title);
         var spacer = el('div', 'jr-spacer');
         var closeBtn = el('button', 'jr-icon-btn'); closeBtn.type = 'button'; closeBtn.title = STR.close;
@@ -319,7 +547,8 @@ initI18n();
         [['movie', STR.typeMovie, ICON.movie], ['series', STR.typeSeries, ICON.tv], ['both', STR.typeBoth, ICON.both]].forEach(function (def) {
             var b = el('button', 'jr-seg'); b.type = 'button'; b.dataset.value = def[0];
             b.setAttribute('aria-pressed', String(state.mediaType === def[0])); b.title = def[1];
-            b.innerHTML = def[2] + '<span class="jr-seg-text">' + def[1] + '</span>';
+            b.innerHTML = def[2];
+            b.appendChild(el('span', 'jr-seg-text', def[1]));
             b.addEventListener('click', function () {
                 if (state.mediaType === def[0]) return; state.userTouched = true; state.mediaType = def[0];
                 syncSegmented(); onFiltersChanged(true);
@@ -333,9 +562,36 @@ initI18n();
         cb.addEventListener('change', function () { state.userTouched = true; state.unwatchedOnly = cb.checked; onFiltersChanged(true); });
         els.unwatched = cb; rowType.appendChild(watched);
 
-        var libSelect = document.createElement('select'); libSelect.className = 'jr-select'; libSelect.setAttribute('aria-label', STR.library);
+        var libSelect = document.createElement('select'); libSelect.id = 'jr-filter-library'; libSelect.className = 'jr-select'; libSelect.setAttribute('aria-label', STR.library);
         libSelect.addEventListener('change', function () { state.userTouched = true; state.libraryId = libSelect.value || ''; onFiltersChanged(true); });
         els.library = libSelect; rowType.appendChild(libSelect);
+
+        var extraFilters = el('div', 'jr-extra-filters');
+        els.runtime = buildFilterSelect('jr-filter-runtime', STR.filterRuntime, [
+            ['', STR.runtimeAny],
+            ['90', STR.runtime90],
+            ['120', STR.runtime120],
+            ['150', STR.runtime150]
+        ], function (val) { state.maxRuntimeMinutes = val; });
+        els.decade = buildFilterSelect('jr-filter-decade', STR.filterDecade, [
+            ['', STR.decadeAny],
+            ['2020s', STR.decade2020s],
+            ['2010s', STR.decade2010s],
+            ['2000s', STR.decade2000s],
+            ['1990s', STR.decade1990s],
+            ['classic', STR.decadeClassic]
+        ], function (val) { state.decade = val; });
+        els.rating = buildFilterSelect('jr-filter-rating', STR.filterRating, [
+            ['', STR.ratingAny],
+            ['6', STR.rating6],
+            ['7', STR.rating7],
+            ['8', STR.rating8]
+        ], function (val) { state.minRating = val; });
+        extraFilters.appendChild(els.runtime);
+        extraFilters.appendChild(els.decade);
+        extraFilters.appendChild(els.rating);
+        rowType.appendChild(extraFilters);
+
         filters.appendChild(rowGenre); filters.appendChild(rowType);
 
         var stageWrap = el('div', 'jr-stage-wrap'); var stage = el('div', 'jr-stage');
@@ -349,10 +605,11 @@ initI18n();
         var notice = el('div', 'jr-notice'); notice.dataset.show = 'false'; stageWrap.appendChild(notice); els.notice = notice;
 
         var controls = el('div', 'jr-controls'); var spinBtn = el('button', 'jr-spin'); spinBtn.type = 'button';
-        spinBtn.innerHTML = ICON.dice + '<span>' + STR.spin + '</span>';
+        spinBtn.innerHTML = ICON.dice;
+        spinBtn.appendChild(el('span', null, STR.spin));
         spinBtn.addEventListener('click', function () { spin(); });
         var status = el('div', 'jr-status'); status.setAttribute('aria-live', 'polite');
-        var hint = el('div', 'jr-hint'); hint.innerHTML = STR.hint;
+        var hint = el('div', 'jr-hint'); hint.textContent = STR.hint;
         controls.appendChild(spinBtn); controls.appendChild(status); stageWrap.appendChild(hint);
 
         overlay.appendChild(top); overlay.appendChild(filters); overlay.appendChild(stageWrap); overlay.appendChild(controls);
@@ -385,13 +642,17 @@ initI18n();
         var box = els.genres; box.textContent = '';
         var all = el('button', 'jr-chip'); all.type = 'button'; all.dataset.genre = '';
         all.setAttribute('aria-pressed', String(state.genres.length === 0));
-        all.innerHTML = '<span aria-hidden="true">🎲</span>' + STR.genreAll;
+        all.innerHTML = '<span aria-hidden="true">🎲</span>';
+        all.appendChild(document.createTextNode(STR.genreAll));
         all.addEventListener('click', function () { state.genres = []; syncChips(); onFiltersChanged(false); });
         box.appendChild(all);
         state.genreList.forEach(function (g) {
             var label = genreLabel(g.name); var chip = el('button', 'jr-chip'); chip.type = 'button'; chip.dataset.genre = g.name;
             chip.setAttribute('aria-pressed', String(state.genres.indexOf(g.name) !== -1)); chip.title = g.name + ' · ' + g.totalCount;
-            chip.innerHTML = '<span aria-hidden="true">' + label.emoji + '</span><span>' + escapeHtml(label.text) + '</span><span class="jr-count">' + g.totalCount + '</span>';
+            var emojiSpan = el('span', null, label.emoji); emojiSpan.setAttribute('aria-hidden', 'true');
+            chip.appendChild(emojiSpan);
+            chip.appendChild(el('span', null, label.text));
+            chip.appendChild(el('span', 'jr-count', String(g.totalCount)));
             chip.addEventListener('click', function () {
                 var idx = state.genres.indexOf(g.name);
                 if (idx === -1) state.genres.push(g.name); else state.genres.splice(idx, 1);
@@ -525,21 +786,34 @@ initI18n();
     /* ==================================================================
        6. Lógica de la tirada
        ================================================================== */
-    function setStatus(html) { els.status.innerHTML = html || ''; }
+    function setStatus(text) { els.status.textContent = text || ''; }
     function showNotice(kind, title, text, actionLabel, actionFn) {
         var box = els.notice; box.textContent = ''; var inner = el('div', 'jr-notice-inner');
         inner.innerHTML = (kind === 'error' ? ICON.sad : ICON.info);
         inner.appendChild(el('h3', null, title)); inner.appendChild(el('p', null, text));
         if (actionLabel) {
             var b = el('button', 'jr-btn jr-btn-primary'); b.type = 'button';
-            b.innerHTML = ICON.refresh + '<span>' + escapeHtml(actionLabel) + '</span>';
+            b.innerHTML = ICON.refresh;
+            b.appendChild(el('span', null, actionLabel));
             b.addEventListener('click', actionFn); inner.appendChild(b);
         }
         box.appendChild(inner); box.dataset.show = 'true';
     }
     function hideNotice() { els.notice.dataset.show = 'false'; }
     function currentFilters() {
-        return { mediaType: state.mediaType, unwatchedOnly: state.unwatchedOnly ? 'true' : null, libraryId: state.libraryId || null, genres: state.genres.length ? state.genres.join(',') : null, candidates: state.candidates };
+        var decadeRange = state.decade && DECADE_RANGES[state.decade] ? DECADE_RANGES[state.decade] : null;
+        return {
+            mediaType: state.mediaType,
+            unwatchedOnly: state.unwatchedOnly ? 'true' : null,
+            libraryId: state.libraryId || null,
+            genres: state.genres.length ? state.genres.join(',') : null,
+            candidates: state.candidates,
+            maxRuntimeMinutes: state.maxRuntimeMinutes || null,
+            minYear: decadeRange && decadeRange.minYear ? decadeRange.minYear : null,
+            maxYear: decadeRange && decadeRange.maxYear ? decadeRange.maxYear : null,
+            minRating: state.minRating || null,
+            excludeIds: state.excludedIds.length ? state.excludedIds.join(',') : null
+        };
     }
 
     function loadFilters() {
@@ -605,7 +879,10 @@ initI18n();
     }
 
     function buildPool(data, discardWinner) {
-        var candidates = (data.candidates || []).filter(function (c) { return !!c; }); shuffle(candidates);
+        var candidates = (data.candidates || []).filter(function (c) {
+            return !!c && state.excludedIds.indexOf(c.id) === -1;
+        });
+        shuffle(candidates);
         if (discardWinner || !data.winner) return candidates;
         var pool = candidates.slice(); var at = pool.length ? Math.floor(Math.random() * pool.length) : 0;
         pool.splice(at, 0, data.winner); state.winnerIndex = at; return pool;
@@ -615,7 +892,9 @@ initI18n();
         if (state.phase === 'spinning' || state.phase === 'settling' || state.phase === 'shuffling') return;
         hideNotice(); hideResult();
         state.reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        els.spinBtn.disabled = true; els.spinBtn.innerHTML = '<span class="jr-spinner" style="width:18px;height:18px;border-width:2px"></span><span>' + STR.spinning + '</span>';
+        els.spinBtn.disabled = true;
+        els.spinBtn.innerHTML = '<span class="jr-spinner" style="width:18px;height:18px;border-width:2px"></span>';
+        els.spinBtn.appendChild(el('span', null, STR.spinning));
         setStatus(STR.shuffling); var startedAt = performance.now();
 
         if (state.reducedMotion) {
@@ -641,7 +920,15 @@ initI18n();
         state.total = data.totalMatches || 0;
         if (!data.winner) {
             stopSpinVisuals(); setStatus('');
-            showNotice('empty', STR.emptyTitle, STR.emptyText, STR.spin, function () { hideNotice(); spin(); });
+            if (state.excludedIds.length > 0) {
+                showNotice('empty', STR.allExcludedTitle, STR.allExcludedText, STR.resetExcluded, function () {
+                    state.excludedIds = [];
+                    hideNotice();
+                    spin();
+                });
+            } else {
+                showNotice('empty', STR.emptyTitle, STR.emptyText, STR.spin, function () { hideNotice(); spin(); });
+            }
             resetSpinButton(); state.phase = 'idle'; return;
         }
         setStatus(STR.matches(state.total));
@@ -657,7 +944,7 @@ initI18n();
     }
 
     function stopSpinVisuals() { stopLoop(); els.ring.classList.remove('jr-spinning'); els.overlay.classList.remove('jr-shuffling'); }
-    function resetSpinButton() { els.spinBtn.disabled = false; els.spinBtn.innerHTML = ICON.dice + '<span>' + STR.spin + '</span>'; }
+    function resetSpinButton() { els.spinBtn.disabled = false; els.spinBtn.innerHTML = ICON.dice; els.spinBtn.appendChild(el('span', null, STR.spin)); }
 
     function revealWinner(item) {
         stopLoop(); els.overlay.classList.remove('jr-shuffling');
@@ -665,7 +952,7 @@ initI18n();
         els.viewport.style.transition = 'opacity .32s ease, transform .42s ease'; els.viewport.style.opacity = '0'; els.viewport.style.transform = 'scale(.82)';
         els.pointer.style.opacity = '0';
         renderHero(item); els.result.dataset.show = 'true'; state.phase = 'done';
-        resetSpinButton(); els.spinBtn.innerHTML = ICON.refresh + '<span>' + STR.spinAgain + '</span>';
+        resetSpinButton(); els.spinBtn.innerHTML = ICON.refresh; els.spinBtn.appendChild(el('span', null, STR.spinAgain));
         var focusTarget = els.result.querySelector('.jr-btn-primary') || els.result.querySelector('.jr-btn');
         if (focusTarget) window.setTimeout(function () { focusTarget.focus(); }, 60);
     }
@@ -675,7 +962,7 @@ initI18n();
         if (els.ring) { els.ring.style.transition = ''; els.ring.style.opacity = ''; }
         if (els.viewport) { els.viewport.style.transition = ''; els.viewport.style.opacity = ''; els.viewport.style.transform = ''; }
         if (els.pointer) els.pointer.style.opacity = '';
-        if (els.spinBtn) els.spinBtn.innerHTML = ICON.dice + '<span>' + STR.spin + '</span>';
+        if (els.spinBtn) { els.spinBtn.innerHTML = ICON.dice; els.spinBtn.appendChild(el('span', null, STR.spin)); }
         state.phase = 'idle';
     }
 
@@ -711,13 +998,22 @@ initI18n();
         if (item.overview) body.appendChild(el('p', 'jr-hero-overview', item.overview));
 
         var actions = el('div', 'jr-hero-actions');
-        var playBtn = el('button', 'jr-btn jr-btn-primary'); playBtn.type = 'button'; playBtn.innerHTML = ICON.play + '<span>' + STR.playItem + '</span>';
+        var playBtn = el('button', 'jr-btn jr-btn-primary'); playBtn.type = 'button'; playBtn.innerHTML = ICON.play; playBtn.appendChild(el('span', null, STR.playItem));
         playBtn.addEventListener('click', function () { openItem(item.id, true); });
-        var openBtn = el('button', 'jr-btn'); openBtn.type = 'button'; openBtn.innerHTML = ICON.info + '<span>' + STR.openItem + '</span>';
+        var openBtn = el('button', 'jr-btn'); openBtn.type = 'button'; openBtn.innerHTML = ICON.info; openBtn.appendChild(el('span', null, STR.openItem));
         openBtn.addEventListener('click', function () { openItem(item.id, false); });
-        var againBtn = el('button', 'jr-btn'); againBtn.type = 'button'; againBtn.innerHTML = ICON.refresh + '<span>' + STR.spinAgain + '</span>';
+        var againBtn = el('button', 'jr-btn'); againBtn.type = 'button'; againBtn.innerHTML = ICON.refresh; againBtn.appendChild(el('span', null, STR.spinAgain));
         againBtn.addEventListener('click', function () { hideResult(); spin(); });
-        actions.appendChild(playBtn); actions.appendChild(openBtn); actions.appendChild(againBtn);
+        var excludeBtn = el('button', 'jr-btn jr-btn-exclude'); excludeBtn.type = 'button'; excludeBtn.innerHTML = ICON.exclude; excludeBtn.appendChild(el('span', null, STR.excludeRespin));
+        excludeBtn.addEventListener('click', function () {
+            if (item && item.id && state.excludedIds.indexOf(item.id) === -1) {
+                state.excludedIds.push(item.id);
+            }
+            state.pool = state.pool.filter(function (c) { return c && c.id !== item.id; });
+            hideResult();
+            spin();
+        });
+        actions.appendChild(playBtn); actions.appendChild(openBtn); actions.appendChild(againBtn); actions.appendChild(excludeBtn);
         body.appendChild(actions);
         hero.appendChild(poster); hero.appendChild(body);
         els.result.textContent = ''; els.result.appendChild(hero);
@@ -744,13 +1040,20 @@ initI18n();
     /* ==================================================================
        7. Apertura / cierre / foco
        ================================================================== */
+    var prevBodyOverflow = '';
+
     function open() {
         buildOverlay(); applyTheme(els.overlay);
-        state.lastFocus = document.activeElement; state.open = true; els.overlay.dataset.open = 'true'; document.body.style.overflow = 'hidden';
+        state.lastFocus = document.activeElement;
+        if (!state.open) {
+            prevBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+        }
+        state.open = true; els.overlay.dataset.open = 'true';
         window.requestAnimationFrame(function () { computeGeometry(); buildRing(); primeRing(); var closeBtn = els.overlay.querySelector('.jr-icon-btn'); if (closeBtn) closeBtn.focus(); });
     }
     function close() {
-        if (!state.open) return; state.open = false; stopSpinVisuals(); els.overlay.dataset.open = 'false'; document.body.style.overflow = '';
+        if (!state.open) return; state.open = false; stopSpinVisuals(); els.overlay.dataset.open = 'false'; document.body.style.overflow = prevBodyOverflow;
         hideResult(); hideNotice(); setStatus('');
         if (state.lastFocus && state.lastFocus.focus) { try { state.lastFocus.focus(); } catch (e) {} }
     }
@@ -775,5 +1078,5 @@ initI18n();
         setDict: function (d) { i18nDict = d || {}; }
     };
     JR.api = { get: apiGet, serverAddress: serverAddress, posterUrl: posterUrl }; JR.uiLoaded = true;
-    if (window.console && console.info) console.info(LOG, 'interfaz lista. Prueba en consola: JellyRoulette.open()');
+    if (window.console && console.info) console.info(LOG, 'UI ready. Try in console: JellyRoulette.open()');
 })();

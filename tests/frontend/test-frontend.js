@@ -105,13 +105,28 @@ function makeDom(layout, mobile) {
                         });
                     }
                     if (p.endsWith('/Spin')) {
-                        const winnerIndex = 7;
-                        const winner = Object.assign({}, ITEMS[winnerIndex]);
-                        const candidates = ITEMS.filter((_, i) => i !== winnerIndex).slice(0, 20);
+                        const excluded = (q.get('excludeIds') || '').split(',').filter(Boolean);
+                        const pool = ITEMS.filter((it) => excluded.indexOf(it.id) === -1);
+                        if (pool.length === 0 || w.__forceEmptySpin) {
+                            return resolve({
+                                winner: null,
+                                candidates: [],
+                                totalMatches: 0,
+                                filters: {
+                                    mediaType: q.get('mediaType') || 'both',
+                                    unwatchedOnly: q.get('unwatchedOnly') === 'true',
+                                    genres: (q.get('genres') || '').split(',').filter(Boolean),
+                                    libraryId: q.get('libraryId') || null,
+                                    includeItemTypes: ['Movie', 'Series']
+                                }
+                            });
+                        }
+                        const winner = Object.assign({}, pool.find((it) => it.id === 'item-7') || pool[0]);
+                        const candidates = pool.filter((it) => it.id !== winner.id).slice(0, 20);
                         return resolve({
                             winner,
                             candidates,
-                            totalMatches: 123,
+                            totalMatches: pool.length,
                             filters: {
                                 mediaType: q.get('mediaType') || 'both',
                                 unwatchedOnly: q.get('unwatchedOnly') === 'true',
@@ -144,6 +159,9 @@ async function run(layout, mobile) {
 
     const entry = w.document.querySelector('.jr-header-button');
     check('botón de cabecera inyectado', !!entry);
+    const entrySvg = entry && entry.querySelector('svg');
+    check('icono SVG de cabecera con dimensiones explícitas (24×24)',
+        !!entrySvg && entrySvg.getAttribute('width') === '24' && entrySvg.getAttribute('height') === '24');
     const drawerLink = w.document.querySelector('.jr-drawer-link');
     check('enlace en el cajón de navegación', layout === 'legacy' ? !!drawerLink : true);
 
@@ -151,18 +169,22 @@ async function run(layout, mobile) {
     await new Promise((r) => setTimeout(r, 1200));
     w.eval(uiSrc);
     check('interfaz cargada', w.JellyRoulette.uiLoaded === true);
+    check('sin fuga de globales i18n (window.t / window.initI18n)',
+        typeof w.t === 'undefined' && typeof w.initI18n === 'undefined');
 
     w.JellyRoulette.open();
     await new Promise((r) => setTimeout(r, 600));
 
     const overlay = w.document.getElementById('jr-overlay');
     check('overlay abierto', !!overlay && overlay.dataset.open === 'true');
+    check('tema muestreado usa --jr-sampled-* sin pisar --jr-accent',
+        !overlay.style.getPropertyValue('--jr-accent') && !!overlay.style.getPropertyValue('--jr-sampled-accent'));
 
     const chips = overlay.querySelectorAll('.jr-chip');
     check('chips de género pintados (4 = Todo + 3)', chips.length === 4, 'obtenidos: ' + chips.length);
     check('género traducido a español', /Terror/.test(chips[1].textContent), chips[1].textContent);
 
-    const libOptions = overlay.querySelectorAll('.jr-select option');
+    const libOptions = overlay.querySelectorAll('#jr-filter-library option');
     check('bibliotecas filtradas (Todas + Películas)', libOptions.length === 2, 'obtenidas: ' + libOptions.length);
 
     // Seleccionamos un género y comprobamos que viaja en la petición
@@ -199,12 +221,15 @@ async function run(layout, mobile) {
     check('la ruleta se detuvo exactamente en el ganador', diff < 0.6,
         'angle=' + actual.toFixed(3) + ' esperado=' + expected.toFixed(3) + ' cartas=' + cards.length);
 
-    check('pósters con ApiKey (auth en <img>)',
-        Array.from(ring.querySelectorAll('img')).some((i) => i.src.indexOf('ApiKey=FAKE-TOKEN') !== -1));
+    const ringImgs = Array.from(ring.querySelectorAll('img'));
+    const allImgs = Array.from(overlay.querySelectorAll('img'));
+    check('pósters sin ApiKey ni token en la URL de <img>',
+        ringImgs.length > 0 && allImgs.every((i) => !/[?&]ApiKey=/i.test(i.src) && i.src.indexOf('FAKE-TOKEN') === -1),
+        allImgs.map((i) => i.src).slice(0, 2).join(', '));
 
     // Acciones del resultado
     const actions = result.querySelectorAll('.jr-hero-actions .jr-btn');
-    check('3 acciones (Reproducir / Ver ficha / Girar otra vez)', actions.length === 3, 'obtenidas: ' + actions.length);
+    check('4 actions (Play / View details / Spin again / Exclude & re-spin)', actions.length === 4, 'got: ' + actions.length);
 
     actions[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 2600));
@@ -250,11 +275,188 @@ async function run(layout, mobile) {
     // documento ya inutilizado y ensuciarían la salida.
 }
 
+async function runGermanI18nCheck() {
+    console.log('\n=== i18n: Alemán (de-DE) ===');
+    const dom = makeDom('mui', false);
+    const w = dom.window;
+    Object.defineProperty(w.Navigator.prototype, 'language', {
+        get: function () { return 'de-DE'; },
+        configurable: true
+    });
+
+    const deJson = fs.readFileSync(path.resolve(WEB, '..', 'translations', 'de.json'), 'utf8');
+    w.fetch = async (url) => {
+        if (String(url).indexOf('/Translations?lang=de') !== -1) {
+            return { ok: true, status: 200, json: async () => JSON.parse(deJson) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+    };
+
+    w.eval(loaderSrc);
+    await new Promise((r) => setTimeout(r, 400));
+    w.eval(uiSrc);
+    await new Promise((r) => setTimeout(r, 100));
+
+    check('idioma detectado es alemán (de)', w.JellyRoulette.i18n.lang === 'de', w.JellyRoulette.i18n.lang);
+
+    w.JellyRoulette.open();
+    await new Promise((r) => setTimeout(r, 300));
+
+    const overlay = w.document.getElementById('jr-overlay');
+    const spinBtn = overlay && overlay.querySelector('.jr-spin');
+    const chips = overlay ? overlay.querySelectorAll('.jr-chip') : [];
+    check('botón de giro en alemán (Drehen!)',
+        !!spinBtn && /Drehen!/.test(spinBtn.textContent),
+        spinBtn && spinBtn.textContent);
+    check('género traducido al alemán (Komödie)',
+        chips.length > 2 && /Komödie/.test(chips[2].textContent),
+        chips[2] && chips[2].textContent);
+}
+
 (async () => {
     await run('legacy', false);
     await run('mui', false);
     await run('legacy', true);
+    await runGermanI18nCheck();
+    await runExtraFiltersAndExclusionCheck();
+    await runConfigPageLocalizationCheck();
 
     console.log('\n' + (failures === 0 ? 'TODO OK' : failures + ' FALLOS'));
     process.exit(failures === 0 ? 0 : 1);
 })();
+
+async function runExtraFiltersAndExclusionCheck() {
+    console.log('\n=== Extra Filters & Session Exclusion ===');
+    const dom = makeDom('mui', false);
+    const w = dom.window;
+
+    w.eval(loaderSrc);
+    await new Promise((r) => setTimeout(r, 400));
+    w.eval(uiSrc);
+    await new Promise((r) => setTimeout(r, 100));
+
+    w.JellyRoulette.open();
+    await new Promise((r) => setTimeout(r, 300));
+
+    const overlay = w.document.getElementById('jr-overlay');
+    const runtimeSel = overlay.querySelector('#jr-filter-runtime');
+    const decadeSel = overlay.querySelector('#jr-filter-decade');
+    const ratingSel = overlay.querySelector('#jr-filter-rating');
+    check('extra filter selects rendered', !!runtimeSel && !!decadeSel && !!ratingSel);
+
+    runtimeSel.value = '120';
+    runtimeSel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    decadeSel.value = '2010s';
+    decadeSel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ratingSel.value = '7';
+    ratingSel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 350));
+
+    w.JellyRoulette.spin();
+    await new Promise((r) => setTimeout(r, 2500));
+
+    const spinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
+    check('spin includes maxRuntimeMinutes=120', /maxRuntimeMinutes=120/.test(spinCall), spinCall);
+    check('spin includes minYear=2010&maxYear=2019', /minYear=2010/.test(spinCall) && /maxYear=2019/.test(spinCall), spinCall);
+    check('spin includes minRating=7', /minRating=7/.test(spinCall), spinCall);
+
+    const excludeBtn = overlay.querySelector('.jr-btn-exclude');
+    check('exclude & re-spin button present on winner card', !!excludeBtn);
+    excludeBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 2500));
+
+    check('item-7 added to session excludedIds', w.JellyRoulette.state.excludedIds.indexOf('item-7') !== -1);
+    const excludeSpinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
+    check('re-spin sends excludeIds=item-7', /excludeIds=item-7/.test(excludeSpinCall), excludeSpinCall);
+
+    const ringCards = Array.from(overlay.querySelectorAll('.jr-ring .jr-card'));
+    check('excluded item-7 is skipped in the wheel', ringCards.every((c) => c.dataset.id !== 'item-7'));
+
+    // Edge case: all matching titles excluded
+    w.__forceEmptySpin = true;
+    w.JellyRoulette.spin();
+    await new Promise((r) => setTimeout(r, 1200));
+
+    const notice = overlay.querySelector('.jr-notice');
+    const resetBtn = notice && notice.querySelector('.jr-btn-primary');
+    check('all-excluded notice shown with reset button',
+        !!notice && notice.dataset.show === 'true' && !!resetBtn);
+
+    w.__forceEmptySpin = false;
+    resetBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 2500));
+    check('reset button clears excludedIds and spins again',
+        w.JellyRoulette.state.excludedIds.length === 0 &&
+        w.document.getElementById('jr-result').dataset.show === 'true');
+}
+
+async function runConfigPageLocalizationCheck() {
+    console.log('\n=== configPage.html Localization ===');
+    const configHtml = fs.readFileSync(
+        path.resolve(WEB, '..', 'Configuration', 'configPage.html'),
+        'utf8'
+    );
+    const translationsDir = path.resolve(WEB, '..', 'translations');
+    const dicts = {
+        en: JSON.parse(fs.readFileSync(path.join(translationsDir, 'en.json'), 'utf8')),
+        de: JSON.parse(fs.readFileSync(path.join(translationsDir, 'de.json'), 'utf8')),
+        es: JSON.parse(fs.readFileSync(path.join(translationsDir, 'es.json'), 'utf8'))
+    };
+
+    for (const [browserLang, expectedLang] of [['de-DE', 'de'], ['es-ES', 'es'], ['fr-FR', 'en']]) {
+        const dom = new JSDOM(configHtml, {
+            url: 'http://jellyfin.local/web/configurationpage?name=JellyRoulette',
+            runScripts: 'dangerously'
+        });
+        const w = dom.window;
+        Object.defineProperty(w.Navigator.prototype, 'language', {
+            get: function () { return browserLang; },
+            configurable: true
+        });
+        w.Dashboard = {
+            showLoadingMsg() {},
+            hideLoadingMsg() {},
+            processPluginConfigurationUpdateResult() {}
+        };
+        w.ApiClient = {
+            accessToken: () => 'FAKE-TOKEN',
+            getUrl: (p) => 'http://jellyfin.local/' + p,
+            getPluginConfiguration: async () => ({
+                EnableUiInjection: true,
+                FloatingButtonMode: 'Auto',
+                DefaultMediaType: 'both',
+                DefaultUnwatchedOnly: false,
+                SpinDurationMs: 4200,
+                WheelCandidates: 28,
+                MaxGenreChips: 40
+            }),
+            updatePluginConfiguration: async () => ({})
+        };
+        w.fetch = async (url) => {
+            const u = new URL(url, 'http://jellyfin.local');
+            if (u.pathname.endsWith('/Translations')) {
+                const lang = u.searchParams.get('lang') || 'en';
+                const payload = dicts[lang] || dicts.en;
+                return { ok: true, status: 200, json: async () => payload };
+            }
+            if (u.pathname.endsWith('/Info')) {
+                return { ok: true, status: 200, json: async () => ({ version: '1.2.3' }) };
+            }
+            return { ok: false, status: 404, json: async () => ({}) };
+        };
+
+        const page = w.document.getElementById('JellyRouletteConfigPage');
+        page.dispatchEvent(new w.Event('pageshow'));
+        await new Promise((r) => setTimeout(r, 100));
+
+        const saveText = w.document.querySelector('button[type="submit"] span').textContent;
+        const showUiText = w.document.querySelector('[data-i18n="show_in_ui"]').textContent;
+        const fbAutoText = w.document.querySelector('option[value="Auto"]').textContent;
+
+        check('configPage (' + browserLang + ' -> ' + expectedLang + ') localizes save button',
+            saveText === dicts[expectedLang].save, saveText);
+        check('configPage (' + browserLang + ' -> ' + expectedLang + ') localizes labels & options',
+            showUiText === dicts[expectedLang].show_in_ui && fbAutoText === dicts[expectedLang].fb_auto,
+            showUiText + ' / ' + fbAutoText);
+    }
+}
