@@ -177,6 +177,10 @@ async function run(layout, mobile) {
 
     const overlay = w.document.getElementById('jr-overlay');
     check('overlay abierto', !!overlay && overlay.dataset.open === 'true');
+    const pointerSvg = overlay && overlay.querySelector('.jr-pointer svg.jr-arrowhead-svg');
+    const pointerGrads = pointerSvg ? pointerSvg.querySelectorAll('defs linearGradient').length : 0;
+    check('puntero SVG de punta de flecha dorada con gradientes', !!pointerSvg && pointerGrads >= 3,
+        'grads=' + pointerGrads);
     check('tema muestreado usa --jr-sampled-* sin pisar --jr-accent',
         !overlay.style.getPropertyValue('--jr-accent') && !!overlay.style.getPropertyValue('--jr-sampled-accent'));
 
@@ -233,7 +237,7 @@ async function run(layout, mobile) {
     check('4 actions (Play / View details / Spin again / Exclude & re-spin)', actions.length === 4, 'got: ' + actions.length);
 
     actions[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2800));
+    await new Promise((r) => setTimeout(r, 3400));
     check('«Girar otra vez» vuelve a mostrar resultado', w.document.getElementById('jr-result').dataset.show === 'true');
 
     // --- Prueba de estrés: el ganador debe quedar delante SIEMPRE, también
@@ -242,7 +246,7 @@ async function run(layout, mobile) {
     let stressDetail = '';
     for (let round = 0; round < 6; round++) {
         w.JellyRoulette.spin();
-        await new Promise((r) => setTimeout(r, 2800));
+        await new Promise((r) => setTimeout(r, 3400));
 
         const ring2 = overlay.querySelector('.jr-ring');
         const cards2 = ring2.querySelectorAll('.jr-card');
@@ -272,7 +276,7 @@ async function run(layout, mobile) {
         for (const frac of nonTrivialFractions) {
             w.Math.random = () => frac;
             w.JellyRoulette.spin();
-            await new Promise((r) => setTimeout(r, 2800));
+            await new Promise((r) => setTimeout(r, 3400));
 
             const r3 = overlay.querySelector('.jr-ring');
             const c3 = r3.querySelectorAll('.jr-card');
@@ -300,10 +304,25 @@ async function run(layout, mobile) {
         check('índices no triviales alinean a 0° efectivos con único data-tier="0"', nonTrivialOk, nonTrivialDetail);
         check('póster ganador en índice >= 8 usa loading="eager"', eagerWinnerOk, eagerDetail);
 
-        // Resize manteniendo alineación
+        // Resize manteniendo alineación y escalado responsive (móvil vs 1440p)
         w.innerWidth = 520;
+        w.innerHeight = 700;
         w.dispatchEvent(new w.Event('resize'));
         await new Promise((r) => setTimeout(r, 240));
+        const smallCardW = parseFloat(overlay.style.getPropertyValue('--jr-card-w')) || 0;
+        const smallRadius = parseFloat(overlay.style.getPropertyValue('--jr-ring-radius')) || 0;
+
+        w.innerWidth = 2560;
+        w.innerHeight = 1440;
+        w.dispatchEvent(new w.Event('resize'));
+        await new Promise((r) => setTimeout(r, 240));
+        const bigCardW = parseFloat(overlay.style.getPropertyValue('--jr-card-w')) || 0;
+        const bigRadius = parseFloat(overlay.style.getPropertyValue('--jr-ring-radius')) || 0;
+        const bigPerspective = parseFloat(overlay.style.getPropertyValue('--jr-perspective')) || 0;
+        check('geometría escala con el viewport (1440p > móvil)',
+            bigCardW > smallCardW && bigRadius > smallRadius && bigPerspective >= 1200,
+            'small=' + smallCardW + '/' + smallRadius + ' big=' + bigCardW + '/' + bigRadius + ' persp=' + bigPerspective);
+
         const rResize = overlay.querySelector('.jr-ring');
         const cResize = rResize.querySelectorAll('.jr-card');
         const wcResize = rResize.querySelector('.jr-card--winner');
@@ -316,6 +335,21 @@ async function run(layout, mobile) {
             pResize >= 0 && dResize < 0.6 && wcResize.dataset.tier === '0',
             'pos=' + pResize + '/' + cResize.length + ' eff=' + effResize.toFixed(2));
         w.innerWidth = 1280;
+        w.innerHeight = 800;
+
+        // Lluvia de estrellas en las 4 esquinas y limpieza automática tras terminar
+        w.JellyRoulette.spin();
+        await new Promise((r) => setTimeout(r, 2550));
+        const starBurstActive = overlay.querySelector('.jr-star-burst');
+        const starCount = starBurstActive ? starBurstActive.querySelectorAll('.jr-star').length : 0;
+        check('lluvia de estrellas doradas en 4 esquinas al clavar la flecha',
+            !!starBurstActive && starCount === 36, 'stars=' + starCount);
+
+        await new Promise((r) => setTimeout(r, 2000));
+        const starBurstAfter = overlay.querySelector('.jr-star-burst');
+        const impactAfter = overlay.querySelector('.jr-impact-ring');
+        check('limpieza automática de estrellas y onda de impacto tras animación',
+            !starBurstAfter && !impactAfter);
     }
 
     // Cierre con ESC
@@ -410,7 +444,7 @@ async function runExtraFiltersAndExclusionCheck() {
     await new Promise((r) => setTimeout(r, 350));
 
     w.JellyRoulette.spin();
-    await new Promise((r) => setTimeout(r, 2800));
+    await new Promise((r) => setTimeout(r, 3400));
 
     const spinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
     check('spin includes maxRuntimeMinutes=120', /maxRuntimeMinutes=120/.test(spinCall), spinCall);
@@ -420,7 +454,7 @@ async function runExtraFiltersAndExclusionCheck() {
     const excludeBtn = overlay.querySelector('.jr-btn-exclude');
     check('exclude & re-spin button present on winner card', !!excludeBtn);
     excludeBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2800));
+    await new Promise((r) => setTimeout(r, 3400));
 
     check('item-7 added to session excludedIds', w.JellyRoulette.state.excludedIds.indexOf('item-7') !== -1);
     const excludeSpinCall = w.__calls.filter((c) => c.indexOf('/Spin') !== -1).pop() || '';
@@ -441,7 +475,7 @@ async function runExtraFiltersAndExclusionCheck() {
 
     w.__forceEmptySpin = false;
     resetBtn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 2800));
+    await new Promise((r) => setTimeout(r, 3400));
     check('reset button clears excludedIds and spins again',
         w.JellyRoulette.state.excludedIds.length === 0 &&
         w.document.getElementById('jr-result').dataset.show === 'true');

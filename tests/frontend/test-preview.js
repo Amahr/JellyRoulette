@@ -39,6 +39,8 @@ function check(name, cond, extra) {
 
     const overlay = w.document.getElementById('jr-overlay');
     check('la ruleta se abrió sola', !!overlay && overlay.dataset.open === 'true');
+    const pointerSvg = overlay && overlay.querySelector('.jr-pointer svg.jr-arrowhead-svg');
+    check('puntero de flecha dorada SVG en preview', !!pointerSvg);
 
     await new Promise((r) => setTimeout(r, 900));
     const chips = overlay ? overlay.querySelectorAll('.jr-chip').length : 0;
@@ -70,6 +72,9 @@ function check(name, cond, extra) {
     const diff = Math.min(eff, 360 - eff);
     check('parada exacta en el ganador (demo)', pos >= 0 && diff < 0.6 && winnerCard.dataset.tier === '0',
         'pos=' + pos + ' ang=' + ang.toFixed(2) + ' eff=' + eff.toFixed(2) + ' tier=' + (winnerCard && winnerCard.dataset.tier));
+
+    await new Promise((r) => setTimeout(r, 1500));
+    check('limpieza de lluvia de estrellas en preview', !overlay.querySelector('.jr-star-burst'));
 
     check('sin errores tras la tirada', errors.length === 0, errors.join(' | '));
 

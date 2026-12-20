@@ -46,10 +46,11 @@
     --jr-shadow: 0 18px 48px rgba(0, 0, 0, .5);
 
     /* Tamaños de la ruleta: los calcula el JS según el viewport */
-    --jr-card-w: 132px;
-    --jr-card-h: 198px;
+    --jr-card-w: clamp(92px, 12vw, 300px);
+    --jr-card-h: calc(var(--jr-card-w) * 1.5);
     --jr-ring-radius: 520px;
     --jr-ring-scale: 1;
+    --jr-perspective: clamp(960px, 90vw, 2800px);
     --jr-tilt: -7deg;
     --jr-angle: 0deg;
 
@@ -536,38 +537,72 @@ button.jr-mui-button {
 
 .jr-stage {
     position: relative;
-    width: min(100%, 1100px);
+    width: min(100%, clamp(320px, 95vw, 2400px));
     height: 100%;
-    min-height: 220px;
+    min-height: clamp(220px, 42vh, 620px);
     display: grid;
     place-items: center;
-    perspective: 1400px;
+    perspective: var(--jr-perspective, clamp(960px, 90vw, 2800px));
     perspective-origin: 50% 42%;
 }
 
-/* Aguja/indicador superior */
+/* Punta de flecha dorada antigua superior */
 .jr-pointer {
     position: absolute;
-    top: clamp(-2px, 1vh, 10px);
+    top: clamp(-4px, .4vh, 8px);
     left: 50%;
     transform: translateX(-50%);
-    width: 26px;
-    height: 20px;
-    clip-path: polygon(50% 100%, 0 0, 100% 0);
-    background: linear-gradient(180deg, var(--jr-gold), color-mix(in srgb, var(--jr-gold) 72%, var(--jr-text)));
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .65)) drop-shadow(0 0 8px var(--jr-accent-line));
-    z-index: 5;
-    transform-origin: 50% 0;
-    transition: transform .09s cubic-bezier(.22, 1.35, .36, 1), filter .2s ease, opacity .32s ease;
+    width: clamp(38px, 3.6vw, 58px);
+    height: clamp(46px, 4.4vw, 70px);
+    pointer-events: none;
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .72)) drop-shadow(0 0 12px rgba(226, 178, 62, .38));
+    z-index: 7;
+    transform-origin: 50% 10%;
+    transition: transform .13s cubic-bezier(.25, .8, .25, 1), filter .22s ease, opacity .32s ease;
+}
+
+.jr-pointer svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.jr-pointer.jr-poised {
+    transform: translateX(-50%) translateY(2px) scale(1.02);
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .76)) drop-shadow(0 0 16px rgba(242, 198, 86, .52));
 }
 
 .jr-pointer.jr-tick {
-    transform: translateX(-50%) translateY(2px) scaleY(.76) scaleX(1.08);
+    transform: translateX(-50%) translateY(3px) rotate(-2.2deg);
+}
+
+.jr-pointer.jr-striking {
+    animation: jr-arrow-strike .42s cubic-bezier(.2, .9, .28, 1.15) forwards;
+    filter: drop-shadow(0 6px 16px rgba(245, 203, 92, .75)) drop-shadow(0 0 22px rgba(255, 224, 130, .7));
 }
 
 .jr-pointer.jr-locked {
-    transform: translateX(-50%) translateY(3px) scale(1.16);
-    filter: drop-shadow(0 4px 12px var(--jr-accent)) drop-shadow(0 0 14px var(--jr-gold));
+    transform: translateX(-50%) translateY(calc(var(--jr-strike-y, 26px) - 2px)) scale(1.08);
+    filter: drop-shadow(0 6px 16px rgba(245, 203, 92, .72)) drop-shadow(0 0 20px rgba(255, 224, 130, .65));
+}
+
+@keyframes jr-arrow-strike {
+    0% {
+        transform: translateX(-50%) translateY(0) scale(1);
+    }
+    28% {
+        transform: translateX(-50%) translateY(-10px) scale(1.08);
+    }
+    58% {
+        transform: translateX(-50%) translateY(var(--jr-strike-y, 26px)) scale(1.12);
+    }
+    78% {
+        transform: translateX(-50%) translateY(calc(var(--jr-strike-y, 26px) - 4px)) scale(1.06);
+    }
+    100% {
+        transform: translateX(-50%) translateY(calc(var(--jr-strike-y, 26px) - 2px)) scale(1.08);
+    }
 }
 
 /* Halo de suelo */
@@ -575,8 +610,8 @@ button.jr-mui-button {
     position: absolute;
     left: 50%;
     bottom: 6%;
-    width: min(78%, 720px);
-    height: 46px;
+    width: min(82%, clamp(260px, 60vw, 1200px));
+    height: clamp(38px, 5vh, 72px);
     transform: translateX(-50%);
     background: radial-gradient(50% 50% at 50% 50%, var(--jr-accent-soft), transparent 72%);
     filter: blur(6px);
@@ -651,20 +686,118 @@ button.jr-mui-button {
 }
 
 .jr-ring.jr-locked .jr-card--winner[data-tier="0"] {
-    border-color: var(--jr-gold);
-    box-shadow: 0 22px 54px rgba(0, 0, 0, .8), 0 0 0 2.5px var(--jr-gold), 0 0 38px var(--jr-accent-line);
-    animation: jr-winner-pulse .42s cubic-bezier(.22, 1.32, .36, 1) forwards;
+    border-color: #f5cb5c;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, .82), 0 0 0 2.5px #f5cb5c, 0 0 38px rgba(245, 203, 92, .62), 0 0 64px var(--jr-accent-line);
+    animation: jr-winner-pulse .56s cubic-bezier(.22, 1.32, .36, 1) forwards;
 }
 
 @keyframes jr-winner-pulse {
     0% {
         transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(var(--jr-ring-radius)) scale(1);
     }
-    55% {
-        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 22px)) scale(1.07);
+    28% {
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) - 6px)) translateY(7px) scale(.985);
+    }
+    66% {
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 24px)) translateY(-2px) scale(1.07);
     }
     100% {
-        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 14px)) scale(1.04);
+        transform: rotateY(calc(var(--jr-i) * var(--jr-step))) translateZ(calc(var(--jr-ring-radius) + 14px)) translateY(0) scale(1.04);
+    }
+}
+
+/* Onda de impacto dorada al clavar la flecha */
+.jr-impact-ring {
+    position: absolute;
+    left: 50%;
+    top: var(--jr-impact-y, 24%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 6;
+    transform: translate(-50%, -50%) scale(.2);
+    border: 2.5px solid #ffe494;
+    box-shadow: 0 0 18px rgba(245, 203, 92, .85), inset 0 0 12px rgba(255, 248, 220, .85);
+    background: radial-gradient(circle, rgba(255, 248, 220, .75) 0%, rgba(245, 203, 92, .35) 45%, transparent 72%);
+    opacity: 0;
+    animation: jr-impact-wave .56s cubic-bezier(.16, .84, .3, 1) forwards;
+}
+
+@keyframes jr-impact-wave {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.2);
+    }
+    18% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(4.2);
+    }
+}
+
+/* Lluvia dorada de estrellas desde las 4 esquinas del póster ganador */
+.jr-star-burst {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 8;
+}
+
+.jr-star {
+    position: absolute;
+    left: var(--jr-sx, 50%);
+    top: var(--jr-sy, 50%);
+    width: var(--jr-ssize, 16px);
+    height: var(--jr-ssize, 16px);
+    opacity: 0;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 0 6px var(--jr-sglow, rgba(245, 203, 92, .75)));
+    animation: jr-star-arc var(--jr-sdur, 1150ms) linear var(--jr-sdelay, 0ms) forwards;
+}
+
+.jr-star svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    animation: jr-star-twinkle 420ms ease-in-out var(--jr-sdelay, 0ms) infinite alternate;
+}
+
+@keyframes jr-star-arc {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.25) rotate(0deg);
+    }
+    10% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--jr-x1, 0px)), calc(-50% + var(--jr-y1, 0px))) scale(1.12) rotate(calc(var(--jr-rot, 180deg) * .18));
+    }
+    35% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--jr-x2, 0px)), calc(-50% + var(--jr-y2, 0px))) scale(.96) rotate(calc(var(--jr-rot, 180deg) * .45));
+    }
+    68% {
+        opacity: .88;
+        transform: translate(calc(-50% + var(--jr-x3, 0px)), calc(-50% + var(--jr-y3, 0px))) scale(.74) rotate(calc(var(--jr-rot, 180deg) * .76));
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--jr-x4, 0px)), calc(-50% + var(--jr-y4, 0px))) scale(.22) rotate(var(--jr-rot, 180deg));
+    }
+}
+
+@keyframes jr-star-twinkle {
+    0% {
+        opacity: .72;
+        transform: scale(.88);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1.12);
     }
 }
 
@@ -1262,7 +1395,9 @@ button.jr-mui-button {
         display: none;
     }
 
-    .jr-confetti {
+    .jr-confetti,
+    .jr-star-burst,
+    .jr-impact-ring {
         display: none;
     }
 }

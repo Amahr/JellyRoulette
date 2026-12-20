@@ -595,7 +595,9 @@
         filters.appendChild(rowGenre); filters.appendChild(rowType);
 
         var stageWrap = el('div', 'jr-stage-wrap'); var stage = el('div', 'jr-stage');
-        var pointer = el('div', 'jr-pointer'); var floor = el('div', 'jr-floor');
+        var pointer = el('div', 'jr-pointer'); pointer.setAttribute('aria-hidden', 'true');
+        pointer.appendChild(buildGoldenArrowheadSvg());
+        var floor = el('div', 'jr-floor');
         var viewport = el('div', 'jr-ring-viewport'); var ring = el('div', 'jr-ring');
         viewport.appendChild(ring); stage.appendChild(floor); stage.appendChild(pointer); stage.appendChild(viewport); stageWrap.appendChild(stage);
 
@@ -710,20 +712,127 @@
     /* ==================================================================
        5. Motor de la ruleta
        ================================================================== */
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function svgEl(tag, attrs) {
+        var node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+            var keys = Object.keys(attrs);
+            for (var i = 0; i < keys.length; i++) {
+                node.setAttribute(keys[i], attrs[keys[i]]);
+            }
+        }
+        return node;
+    }
+
+    function addGradStop(grad, offset, color, opacity) {
+        var attrs = { offset: offset, 'stop-color': color };
+        if (opacity !== undefined) attrs['stop-opacity'] = String(opacity);
+        grad.appendChild(svgEl('stop', attrs));
+    }
+
+    function buildGoldenArrowheadSvg() {
+        var svg = svgEl('svg', { viewBox: '0 0 64 78', 'aria-hidden': 'true', 'class': 'jr-arrowhead-svg' });
+        var defs = svgEl('defs');
+
+        var gLeft = svgEl('linearGradient', { id: 'jr-ah-gold-l', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+        addGradStop(gLeft, '0%', '#fff1b8');
+        addGradStop(gLeft, '52%', '#e6b84c');
+        addGradStop(gLeft, '100%', '#9a6b16');
+
+        var gRight = svgEl('linearGradient', { id: 'jr-ah-gold-r', x1: '100%', y1: '0%', x2: '0%', y2: '100%' });
+        addGradStop(gRight, '0%', '#d4a030');
+        addGradStop(gRight, '55%', '#8c5c12');
+        addGradStop(gRight, '100%', '#4a2e05');
+
+        var gRidge = svgEl('linearGradient', { id: 'jr-ah-ridge', x1: '50%', y1: '0%', x2: '50%', y2: '100%' });
+        addGradStop(gRidge, '0%', '#fff8dc');
+        addGradStop(gRidge, '48%', '#f2c95d');
+        addGradStop(gRidge, '100%', '#b58020');
+
+        var gSocket = svgEl('linearGradient', { id: 'jr-ah-socket', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+        addGradStop(gSocket, '0%', '#5c3b09');
+        addGradStop(gSocket, '50%', '#d4a238');
+        addGradStop(gSocket, '100%', '#4a2c06');
+
+        defs.appendChild(gLeft);
+        defs.appendChild(gRight);
+        defs.appendChild(gRidge);
+        defs.appendChild(gSocket);
+        svg.appendChild(defs);
+
+        // Forged crown ring & notched collar
+        svg.appendChild(svgEl('circle', { cx: '32', cy: '9', r: '5.5', fill: 'none', stroke: '#d4a238', 'stroke-width': '2.4' }));
+        svg.appendChild(svgEl('path', {
+            d: 'M24 14 L40 14 L38 22 L26 22 Z',
+            fill: 'url(#jr-ah-socket)', stroke: '#3d2405', 'stroke-width': '1.1'
+        }));
+        svg.appendChild(svgEl('path', { d: 'M26 17.5 L38 17.5', stroke: '#ffe79e', 'stroke-width': '0.9', 'stroke-opacity': '0.7' }));
+
+        // Left & right chiseled arrowhead facets
+        svg.appendChild(svgEl('path', {
+            d: 'M32 74 L9 29 L20 34 L23 19 L32 23 Z',
+            fill: 'url(#jr-ah-gold-l)', stroke: '#3d2405', 'stroke-width': '1.2', 'stroke-linejoin': 'round'
+        }));
+        svg.appendChild(svgEl('path', {
+            d: 'M32 74 L55 29 L44 34 L41 19 L32 23 Z',
+            fill: 'url(#jr-ah-gold-r)', stroke: '#3d2405', 'stroke-width': '1.2', 'stroke-linejoin': 'round'
+        }));
+
+        // Central raised spine
+        svg.appendChild(svgEl('path', {
+            d: 'M32 21 L35.2 34 L32 73 L28.8 34 Z',
+            fill: 'url(#jr-ah-ridge)'
+        }));
+
+        // Engraved bevels & ancient notches
+        svg.appendChild(svgEl('path', {
+            d: 'M14 33 L29 63 M22 25 L27 36 M42 25 L37 36',
+            fill: 'none', stroke: '#fff6cc', 'stroke-width': '0.95', 'stroke-opacity': '0.55', 'stroke-linecap': 'round'
+        }));
+        svg.appendChild(svgEl('path', {
+            d: 'M50 33 L35 63 M20 34 L24 30 M44 34 L40 30',
+            fill: 'none', stroke: '#4a2c06', 'stroke-width': '1', 'stroke-opacity': '0.65', 'stroke-linecap': 'round'
+        }));
+
+        // Inset forged rivet
+        svg.appendChild(svgEl('circle', { cx: '32', cy: '28', r: '2.3', fill: '#fff6d1', stroke: '#7a4e0d', 'stroke-width': '1' }));
+        return svg;
+    }
+
     function computeGeometry() {
-        var rect = els.stage.getBoundingClientRect();
-        var W = Math.max(280, rect.width || window.innerWidth); var H = Math.max(200, rect.height || 320);
-        var small = W < 620; var cardW = small ? 92 : (W < 900 ? 116 : 138); var cardH = Math.round(cardW * 1.5); var gap = small ? 1.14 : 1.26;
+        var rect = els.stage ? els.stage.getBoundingClientRect() : { width: 0, height: 0 };
+        var W = Math.max(280, rect.width || window.innerWidth || 1024);
+        var H = Math.max(200, rect.height || Math.round((window.innerHeight || 768) * 0.54));
+        var small = W < 620;
+        var cardByW = small ? clamp(W * 0.21, 84, 114) : clamp(W * 0.12, 116, 330);
+        var cardByH = clamp((H * 0.62) / 1.5, 84, 330);
+        var cardW = Math.round(Math.min(cardByW, cardByH));
+        var cardH = Math.round(cardW * 1.5);
+        var gap = small ? 1.14 : 1.24;
         var ideal = Math.round((0.92 * W * Math.PI) / (cardW * gap));
-        var poolSize = Math.max(state.pool.length, 1); var n = clamp(ideal, 8, 28); n = Math.min(n, Math.max(8, poolSize)); n = clamp(n, 6, 28);
-        var step = 360 / n; var radius = (cardW * gap / 2) / Math.tan((step * Math.PI) / 360); var tilt = small ? -6 : -8;
-        var neededW = 2 * radius + cardW; var neededH = cardH + 2 * radius * Math.sin(Math.abs(tilt) * Math.PI / 180);
-        var scale = Math.min(1.05, (W * 0.94) / neededW, (H * 0.9) / neededH); scale = clamp(scale, 0.32, 1.05);
-        geometry = { n: n, step: step, cardW: cardW, cardH: cardH, radius: radius, tilt: tilt, scale: scale };
+        var poolSize = Math.max(state.pool.length, 1);
+        var n = clamp(ideal, 8, 28);
+        n = Math.min(n, Math.max(8, poolSize));
+        n = clamp(n, 6, 28);
+        var step = 360 / n;
+        var radius = (cardW * gap / 2) / Math.tan((step * Math.PI) / 360);
+        var tilt = small ? -6 : -8;
+        var neededW = 2 * radius + cardW * 1.12;
+        var neededH = cardH * 1.18 + 2 * radius * Math.sin(Math.abs(tilt) * Math.PI / 180);
+        var scale = Math.min(1.0, (W * 0.94) / neededW, (H * 0.9) / neededH);
+        scale = clamp(scale, 0.34, 1.0);
+        var perspective = Math.round(clamp(Math.max(radius * 2.35, W * 0.95, 900), 900, 3600));
+        geometry = { n: n, step: step, cardW: cardW, cardH: cardH, radius: radius, tilt: tilt, scale: scale, stageW: W, stageH: H, perspective: perspective };
         var root = els.overlay;
-        root.style.setProperty('--jr-card-w', cardW + 'px'); root.style.setProperty('--jr-card-h', cardH + 'px');
-        root.style.setProperty('--jr-ring-radius', radius.toFixed(1) + 'px'); root.style.setProperty('--jr-ring-scale', scale.toFixed(3));
-        root.style.setProperty('--jr-tilt', tilt + 'deg'); root.style.setProperty('--jr-step', step.toFixed(4) + 'deg');
+        root.style.setProperty('--jr-card-w', cardW + 'px');
+        root.style.setProperty('--jr-card-h', cardH + 'px');
+        root.style.setProperty('--jr-ring-radius', radius.toFixed(1) + 'px');
+        root.style.setProperty('--jr-r', radius.toFixed(1) + 'px');
+        root.style.setProperty('--jr-ring-scale', scale.toFixed(3));
+        root.style.setProperty('--jr-perspective', perspective + 'px');
+        root.style.setProperty('--jr-tilt', tilt + 'deg');
+        root.style.setProperty('--jr-step', step.toFixed(4) + 'deg');
     }
 
     function buildRing() {
@@ -756,12 +865,29 @@
 
     function placeholder(item) { var ph = el('div', 'jr-ph'); ph.textContent = (item && item.name ? item.name.trim().charAt(0) : '?').toUpperCase(); return ph; }
 
+    var tickTimer = null; var lastTickAt = 0;
     function layoutRing(force) {
         els.ring.style.setProperty('--jr-angle', state.theta.toFixed(2) + 'deg');
         if (geometry.n <= 0 || ringItems.length === 0) return;
         var front = Math.round(-state.theta / geometry.step) % geometry.n; if (front < 0) front += geometry.n;
         if (!force && front === state.frontIndex) return; state.frontIndex = front;
-        if (!state.reducedMotion) { els.pointer.classList.add('jr-tick'); window.setTimeout(function () { els.pointer.classList.remove('jr-tick'); }, 80); }
+        if (!state.reducedMotion && els.pointer) {
+            if (state.phase === 'shuffling') {
+                els.pointer.classList.add('jr-poised');
+            } else if (state.phase === 'settling') {
+                var now = performance.now();
+                if (now - lastTickAt >= 95) {
+                    lastTickAt = now;
+                    els.pointer.classList.remove('jr-poised');
+                    els.pointer.classList.add('jr-tick');
+                    window.clearTimeout(tickTimer);
+                    tickTimer = window.setTimeout(function () {
+                        if (els.pointer) els.pointer.classList.remove('jr-tick');
+                        tickTimer = null;
+                    }, 90);
+                }
+            }
+        }
         for (var i = 0; i < ringItems.length; i++) {
             var raw = Math.abs(i - front); var d = Math.min(raw, ringItems.length - raw);
             var tier = d <= 0.5 ? 0 : (d <= 1.5 ? 1 : 2); ringItems[i].dataset.tier = String(tier);
@@ -956,61 +1082,154 @@
         settleOn(state.winnerIndex, duration, function () {
             if (!state.reducedMotion) {
                 triggerCelebration();
-                lockTimer = window.setTimeout(function () { revealWinner(data.winner); }, 420);
+                lockTimer = window.setTimeout(function () { revealWinner(data.winner); }, 880);
             } else {
                 revealWinner(data.winner);
             }
         });
     }
 
-    var lockTimer = null; var confettiTimer = null;
-    function clearCelebration(keepConfetti) {
+    var lockTimer = null; var impactTimer = null; var impactRingTimer = null; var starBurstTimer = null;
+    function clearCelebration(keepStars) {
         window.clearTimeout(lockTimer); lockTimer = null;
+        window.clearTimeout(impactTimer); impactTimer = null;
+        window.clearTimeout(tickTimer); tickTimer = null;
         if (els.ring) els.ring.classList.remove('jr-locked');
         if (els.stage) els.stage.classList.remove('jr-locked');
-        if (els.pointer) els.pointer.classList.remove('jr-locked');
-        if (!keepConfetti) {
-            window.clearTimeout(confettiTimer); confettiTimer = null;
+        if (els.pointer) {
+            els.pointer.classList.remove('jr-locked', 'jr-striking', 'jr-poised', 'jr-tick');
+        }
+        if (!keepStars) {
+            window.clearTimeout(impactRingTimer); impactRingTimer = null;
+            window.clearTimeout(starBurstTimer); starBurstTimer = null;
             if (els.stage) {
-                var old = els.stage.querySelectorAll('.jr-confetti');
+                var old = els.stage.querySelectorAll('.jr-star-burst, .jr-impact-ring');
                 for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
             }
         }
     }
 
+    function createStarSvg(kind, fill) {
+        var svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        var d = kind === 'sparkle'
+            ? 'M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z'
+            : 'M12 1.5 L14.9 8.6 L22.5 9.1 L16.6 14.1 L18.5 21.5 L12 17.5 L5.5 21.5 L7.4 14.1 L1.5 9.1 L9.1 8.6 Z';
+        svg.appendChild(svgEl('path', { d: d, fill: fill, stroke: 'rgba(138, 92, 16, 0.45)', 'stroke-width': '0.6' }));
+        return svg;
+    }
+
+    function spawnCornerStarShower(stageW, stageH, cardW, cardH) {
+        if (!els.stage) return;
+        var burst = el('div', 'jr-star-burst');
+        burst.setAttribute('aria-hidden', 'true');
+        var cx = stageW * 0.5;
+        var cy = stageH * 0.5;
+        var hw = cardW * 0.5;
+        var hh = cardH * 0.5;
+        var corners = [
+            { x: cx - hw, y: cy - hh, dx: -1, dy: -1.05 },
+            { x: cx + hw, y: cy - hh, dx: 1, dy: -1.05 },
+            { x: cx - hw, y: cy + hh, dx: -1, dy: -0.58 },
+            { x: cx + hw, y: cy + hh, dx: 1, dy: -0.58 }
+        ];
+        var palette = [
+            { fill: '#f5cb5c', glow: 'rgba(245, 203, 92, .85)' },
+            { fill: '#fce8a6', glow: 'rgba(252, 232, 166, .85)' },
+            { fill: '#d49b27', glow: 'rgba(212, 155, 39, .8)' },
+            { fill: '#fffdf2', glow: 'rgba(255, 253, 242, .9)' }
+        ];
+        var starsPerCorner = 9;
+        var scaleDist = clamp(cardW / 160, 0.72, 1.75);
+        for (var c = 0; c < corners.length; c++) {
+            var corner = corners[c];
+            for (var j = 0; j < starsPerCorner; j++) {
+                var star = el('span', 'jr-star');
+                var color = palette[(c + j) % palette.length];
+                var kind = j % 2 === 0 ? 'sparkle' : 'star';
+                var size = Math.round((10 + Math.random() * 11) * clamp(scaleDist, 0.85, 1.35));
+                var vx = corner.dx * (52 + Math.random() * 115) * scaleDist;
+                var vy = (corner.dy * (85 + Math.random() * 110) - 24) * scaleDist;
+                var gravity = (290 + Math.random() * 130) * scaleDist;
+                var dur = Math.round(980 + Math.random() * 440);
+                var delay = Math.round(Math.random() * 110);
+                var rot = Math.round((corner.dx * 160) + (Math.random() - 0.5) * 240);
+
+                star.style.setProperty('--jr-sx', corner.x.toFixed(1) + 'px');
+                star.style.setProperty('--jr-sy', corner.y.toFixed(1) + 'px');
+                star.style.setProperty('--jr-ssize', size + 'px');
+                star.style.setProperty('--jr-sglow', color.glow);
+                star.style.setProperty('--jr-sdur', dur + 'ms');
+                star.style.setProperty('--jr-sdelay', delay + 'ms');
+                star.style.setProperty('--jr-rot', rot + 'deg');
+
+                var ts = [0.12, 0.38, 0.72, 1.0];
+                for (var k = 0; k < ts.length; k++) {
+                    var t = ts[k];
+                    var px = vx * t;
+                    var py = vy * t + 0.5 * gravity * t * t;
+                    star.style.setProperty('--jr-x' + (k + 1), px.toFixed(1) + 'px');
+                    star.style.setProperty('--jr-y' + (k + 1), py.toFixed(1) + 'px');
+                }
+                star.appendChild(createStarSvg(kind, color.fill));
+                burst.appendChild(star);
+            }
+        }
+        els.stage.appendChild(burst);
+        starBurstTimer = window.setTimeout(function () {
+            if (burst.parentNode) burst.parentNode.removeChild(burst);
+            starBurstTimer = null;
+        }, 1620);
+    }
+
     function triggerCelebration() {
         clearCelebration(false);
         if (state.reducedMotion || !els.stage) return;
-        if (els.ring) els.ring.classList.add('jr-locked');
-        els.stage.classList.add('jr-locked');
-        if (els.pointer) els.pointer.classList.add('jr-locked');
 
-        var burst = el('div', 'jr-confetti');
-        burst.setAttribute('aria-hidden', 'true');
-        var palette = [
-            'var(--jr-accent)',
-            'var(--jr-gold)',
-            'color-mix(in srgb, var(--jr-accent) 72%, var(--jr-text))',
-            'color-mix(in srgb, var(--jr-gold) 72%, var(--jr-text))'
-        ];
-        var count = 26;
-        for (var i = 0; i < count; i++) {
-            var p = document.createElement('span');
-            p.className = 'jr-confetti-piece';
-            var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-            var dist = 90 + Math.random() * 140;
-            p.style.setProperty('--jr-cx', (Math.cos(angle) * dist).toFixed(1) + 'px');
-            p.style.setProperty('--jr-cy', (Math.sin(angle) * dist - 28).toFixed(1) + 'px');
-            p.style.setProperty('--jr-cr', Math.round((Math.random() - 0.5) * 520) + 'deg');
-            p.style.setProperty('--jr-cd', Math.round(Math.random() * 90) + 'ms');
-            p.style.setProperty('--jr-cc', palette[i % palette.length]);
-            burst.appendChild(p);
+        var stageRect = els.stage.getBoundingClientRect();
+        var stageW = Math.max(280, stageRect.width || geometry.stageW || window.innerWidth || 1024);
+        var stageH = Math.max(200, stageRect.height || geometry.stageH || 360);
+        var cardW = geometry.cardW * geometry.scale;
+        var cardH = geometry.cardH * geometry.scale;
+
+        var winnerCard = els.ring ? els.ring.querySelector('.jr-card--winner') : null;
+        if (winnerCard) {
+            var cardRect = winnerCard.getBoundingClientRect();
+            if (cardRect.width > 0 && cardRect.height > 0) {
+                cardW = cardRect.width;
+                cardH = cardRect.height;
+            }
         }
-        els.stage.appendChild(burst);
-        confettiTimer = window.setTimeout(function () {
-            if (burst.parentNode) burst.parentNode.removeChild(burst);
-            confettiTimer = null;
-        }, 1450);
+
+        var cardTopY = stageH * 0.5 - cardH * 0.5;
+        var pointerRect = els.pointer ? els.pointer.getBoundingClientRect() : { height: 0 };
+        var pointerH = pointerRect.height || clamp(stageW * 0.044, 46, 70);
+        var strikeY = Math.round(clamp(cardTopY - pointerH + 10, 12, 140));
+
+        if (els.pointer) {
+            els.pointer.style.setProperty('--jr-strike-y', strikeY + 'px');
+            els.pointer.classList.add('jr-striking');
+        }
+        els.stage.style.setProperty('--jr-impact-y', Math.round(cardTopY) + 'px');
+
+        impactTimer = window.setTimeout(function () {
+            impactTimer = null;
+            if (state.reducedMotion || !els.stage) return;
+            if (els.ring) els.ring.classList.add('jr-locked');
+            els.stage.classList.add('jr-locked');
+            if (els.pointer) {
+                els.pointer.classList.remove('jr-striking');
+                els.pointer.classList.add('jr-locked');
+            }
+            var wave = el('div', 'jr-impact-ring');
+            wave.setAttribute('aria-hidden', 'true');
+            els.stage.appendChild(wave);
+            impactRingTimer = window.setTimeout(function () {
+                if (wave.parentNode) wave.parentNode.removeChild(wave);
+                impactRingTimer = null;
+            }, 620);
+
+            spawnCornerStarShower(stageW, stageH, cardW, cardH);
+        }, 165);
     }
 
     function fail(err) {
