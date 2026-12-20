@@ -3,7 +3,7 @@
 ![CI](https://github.com/Amahr/JellyRoulette/actions/workflows/build.yml/badge.svg)
 ![Jellyfin](https://img.shields.io/badge/Jellyfin-12.x%20%7C%2010.11.x-informational)
 ![.NET](https://img.shields.io/badge/.NET-10%20%7C%209-512BD4)
-![Docs](https://img.shields.io/badge/docs-English%20%7C%20Espa%C3%B1ol-blue)
+![Docs](https://img.shields.io/badge/docs-English%20%7C%20Espa%C3%B1ol%20%7C%20German-blue)
 
 **English** · [Español](README.es.md)
 
