@@ -9,10 +9,10 @@
     "category": "General",
     "versions": [
       {
-        "version": "1.2.3.0",
-        "changelog": "Scale 3D carousel with viewport, add golden arrowhead winner strike, and add 4-corner star shower celebration.",
+        "version": "1.2.4.0",
+        "changelog": "Bound 3D carousel to viewport, align pointer and star shower, fix header placement, and drop Jellyfin 10.11 support.",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.3/jellyroulette_12.zip",
+        "sourceUrl": "https://github.com/Amahr/JellyRoulette/releases/download/v1.2.4/jellyroulette_12.zip",
         "checksum": "2441131BA89B4E27C66328C998B70F88",
         "timestamp": "2026-12-20T08:11:42Z"
       }
