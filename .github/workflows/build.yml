@@ -32,7 +32,7 @@ jobs:
     name: 'Sanity'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Verify repository integrity'
         run: python3 .github/scripts/verify.py repo
@@ -44,10 +44,10 @@ jobs:
     name: 'Tests'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup .NET 10'
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -55,9 +55,9 @@ jobs:
         run: dotnet test tests/JellyRoulette.Tests --nologo -v minimal
 
       - name: 'Setup Node'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '26.15.1'
 
       - name: 'Frontend tests (jsdom)'
         working-directory: tests/frontend
@@ -95,10 +95,10 @@ jobs:
             abi: '10.11.0.0'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup .NET'
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ matrix.sdk }}
 
@@ -127,7 +127,7 @@ jobs:
           echo "MD5: $(md5sum ${{ matrix.zip }} | awk '{print toupper($1)}')"
 
       - name: 'Upload artifact'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.zip }}
           path: ${{ matrix.zip }}
@@ -149,13 +149,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       # merge-multiple: both zips end up flat in dist/ (they have distinct names)
       - name: 'Download packages'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -219,7 +219,7 @@ jobs:
           make_manifest dist/manifest-10.11.json  jellyroulette_10.11.zip  10.11.0.0
 
       - name: 'Create release'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: 'JellyRoulette ${{ github.ref_name }}'
           files: |
@@ -270,7 +270,7 @@ jobs:
     needs: release
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Validate published artifacts'
         env:
