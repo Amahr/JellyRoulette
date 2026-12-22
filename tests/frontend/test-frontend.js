@@ -100,7 +100,7 @@ function makeDom(layout, mobile) {
                     if (p.endsWith('/Info')) {
                         return resolve({
                             name: 'JellyRoulette', version: '1.0.0', id: 'guid',
-                            ui: { enableInjection: true, floatingButton: 'Auto', spinDurationMs: 900, candidates: 20 },
+                            ui: { enableInjection: true, spinDurationMs: 900, candidates: 20 },
                             defaults: { mediaType: 'both', unwatchedOnly: false, maxGenreChips: 40 }
                         });
                     }
@@ -357,8 +357,8 @@ async function run(layout, mobile) {
     check('ESC closes overlay', w.document.getElementById('jr-overlay').dataset.open === 'false');
 
     const fab = w.document.getElementById('jr-fab');
-    check('floating button (Auto: mobile only or when header fails)',
-        mobile ? !!fab : !fab,
+    check('floating button (#jr-fab) is never created',
+        !fab,
         'present=' + !!fab);
 
     // Do not close window: pending timers would fire callbacks against a torn-down document.
@@ -513,7 +513,6 @@ async function runConfigPageLocalizationCheck() {
             getUrl: (p) => 'http://jellyfin.local/' + p,
             getPluginConfiguration: async () => ({
                 EnableUiInjection: true,
-                FloatingButtonMode: 'Auto',
                 DefaultMediaType: 'both',
                 DefaultUnwatchedOnly: false,
                 SpinDurationMs: 4200,
@@ -541,13 +540,13 @@ async function runConfigPageLocalizationCheck() {
 
         const saveText = w.document.querySelector('button[type="submit"] span').textContent;
         const showUiText = w.document.querySelector('[data-i18n="show_in_ui"]').textContent;
-        const fbAutoText = w.document.querySelector('option[value="Auto"]').textContent;
+        const mediaBothText = w.document.querySelector('option[value="both"]').textContent;
 
         check('configPage (' + browserLang + ' -> ' + expectedLang + ') localizes save button',
             saveText === dicts[expectedLang].save, saveText);
         check('configPage (' + browserLang + ' -> ' + expectedLang + ') localizes labels & options',
-            showUiText === dicts[expectedLang].show_in_ui && fbAutoText === dicts[expectedLang].fb_auto,
-            showUiText + ' / ' + fbAutoText);
+            showUiText === dicts[expectedLang].show_in_ui && mediaBothText === dicts[expectedLang].media_both,
+            showUiText + ' / ' + mediaBothText);
     }
 }
 
@@ -624,8 +623,12 @@ async function runHeaderPlacementRegressionCheck() {
         const toolbar = dom.window.document.querySelector('.MuiToolbar-root');
         const logo = toolbar.querySelector('.brandLogo');
         const btnInToolbar = toolbar.querySelector('.jr-header-button');
+        const fab = dom.window.document.getElementById('jr-fab');
         check('MUI partial toolbar never inserts dice button to the left of Jellyfin logo',
             !btnInToolbar && logo.previousElementSibling.classList.contains('menu'),
             btnInToolbar ? 'unexpected button in toolbar' : 'ok');
+        check('header fallback never creates floating button (#jr-fab)',
+            !fab,
+            fab ? 'unexpected #jr-fab' : 'ok');
     }
 }

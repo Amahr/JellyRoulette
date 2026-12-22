@@ -69,7 +69,7 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* 2. Entry buttons (header / floating)                                */
+/* 2. Entry buttons (header)                                           */
 /* ------------------------------------------------------------------ */
 
 /* Button inside Jellyfin's header (legacy and MUI).
@@ -136,60 +136,6 @@ button.jr-mui-button {
     flex: 0 0 auto;
     color: inherit;
     border-radius: 50%;
-}
-
-/* Floating action button (FAB): always accessible fallback, especially on mobile */
-.jr-fab {
-    position: fixed;
-    right: clamp(12px, 3vw, 26px);
-    bottom: clamp(76px, 12vh, 108px);
-    z-index: 900;
-    width: 58px;
-    height: 58px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    cursor: pointer;
-    color: var(--jr-accent-contrast);
-    background: var(--jr-accent);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .42), 0 0 0 1px var(--jr-divider) inset;
-    transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.jr-fab:hover,
-.jr-fab:focus-visible {
-    transform: translateY(-3px) scale(1.05);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .18) inset;
-}
-
-.jr-fab:active {
-    transform: scale(.95);
-}
-
-.jr-fab svg {
-    width: 28px;
-    height: 28px;
-    display: block;
-}
-
-/* Punto de "novedad" la primera vez */
-.jr-fab::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    border: 2px solid var(--jr-accent);
-    opacity: 0;
-    animation: jr-ping 2.6s ease-out 3;
-    pointer-events: none;
-}
-
-@keyframes jr-ping {
-    0% { opacity: .7; transform: scale(.85); }
-    70% { opacity: 0; transform: scale(1.25); }
-    100% { opacity: 0; transform: scale(1.25); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1348,12 +1294,6 @@ button.jr-mui-button {
 
     .jr-hint {
         display: none;
-    }
-
-    .jr-fab {
-        bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-        width: 54px;
-        height: 54px;
     }
 }
 

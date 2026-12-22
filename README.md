@@ -49,7 +49,6 @@ JellyRoulette helps you discover something to watch from your own Jellyfin libra
 - Automatic language detection: The UI adapts to English or Spanish based on the user's browser settings.
 - Genre, media type, watched state and library filters.
 - Header dice button plus keyboard shortcut: `Ctrl` / `⌘` + `Shift` + `J`.
-- Mobile floating button fallback.
 - Configurable spin duration, poster count, default filters and genre limit.
 - REST API for the roulette logic and library metadata.
 
@@ -133,8 +132,6 @@ https://raw.githubusercontent.com/Amahr/JellyRoulette/main/manifest.json
 5. On the result card you can **Play** / **Reproducir**, **View details** / **Ver ficha**, or **Spin again**.
 6. Press `Esc` to close.
 
-On mobile, a **floating button** also appears in the bottom-right corner.
-
 ### Filters
 
 | Filter | Options |
@@ -151,7 +148,6 @@ Go to **Control Panel → Plugins → JellyRoulette → Settings**.
 | Setting | Purpose |
 | --- | --- |
 | Show JellyRoulette in the web interface | Disables the injected header button. The API keeps working. |
-| Floating button | `Automatic` (mobile or if the header button fails) · `Always` · `Never` |
 | Default media type | Filter used when the roulette opens |
 | Filter “only unwatched” by default | Same as above, for watched state |
 | Spin duration (ms) | `1600`–`9000`. Higher values feel more dramatic |
@@ -165,7 +161,7 @@ Settings changes apply after reloading the web interface. A server restart is no
 | Symptom | Solution |
 | --- | --- |
 | The plugin does not appear in **Control Panel → Plugins** | The DLL must be in `plugins/JellyRoulette/`, not directly in `plugins/`. Check read permissions. |
-| The plugin appears, but there is no dice in the header | Hard-refresh with `Ctrl + Shift + R`. If it still does not appear, set **Floating button → Always** in the plugin settings. |
+| The plugin appears, but there is no dice in the header | Hard-refresh with `Ctrl + Shift + R` and check that **Show JellyRoulette in the web interface** is enabled in the plugin settings. You can also open it via the navigation drawer or `Ctrl` / `⌘` + `Shift` + `J`. |
 | Plugin status is **Malfunctioned** | You are using the DLL built for the other Jellyfin branch. Download the correct `.zip`. |
 | The roulette is empty (for example, “Nada por aquí…”) | No title matches those filters. Remove some genres or disable **Only unwatched**. |
 | The roulette is empty and no genres are shown | The library is not scanned or has no metadata. Go to **Control Panel → Libraries → Scan all**. |

@@ -203,7 +203,6 @@ public class RandomMediaController : ControllerBase
             ui = new
             {
                 enableInjection = config?.EnableUiInjection ?? true,
-                floatingButton = (config?.FloatingButtonMode ?? Configuration.FloatingButtonMode.Auto).ToString(),
                 spinDurationMs = config?.SpinDurationMs ?? 4200,
                 candidates = config?.WheelCandidates ?? 28
             },

@@ -11,7 +11,7 @@
      3. Wait for an active user session (do nothing on the login screen,
         where ApiClient does not exist).
      4. Lazy-load roulette.js (deferred so it never slows Jellyfin startup).
-     5. Insert entry points (header button / drawer link / floating button)
+     5. Insert entry points (header button / drawer link)
         and re-insert them whenever React re-renders the DOM.
 
    Everything is wrapped in an IIFE with try/catch: if anything fails,
@@ -248,19 +248,6 @@
         return btn;
     }
 
-    /** Floating action button (universal fallback, especially on mobile). */
-    function makeFab() {
-        var fab = document.createElement('button');
-        fab.type = 'button';
-        fab.className = 'jr-fab jr-root';
-        fab.id = 'jr-fab';
-        fab.setAttribute('aria-label', 'Open JellyRoulette');
-        fab.title = 'JellyRoulette';
-        fab.innerHTML = DICE_SVG;
-        fab.addEventListener('click', openRoulette);
-        return fab;
-    }
-
     /** Link for the legacy navigation drawer. */
     function makeDrawerLink() {
         var a = document.createElement('a');
@@ -400,36 +387,6 @@
         return placedAny;
     }
 
-    function ensureFab(force) {
-        // JR.config comes from GET /JellyRoulette/Info ("Floating button" setting).
-        var mode = (JR.config && JR.config.floatingButton) || 'Auto';
-        if (force === true) {
-            mode = 'Always';
-        }
-        if (mode === 'Never') {
-            var fab0 = document.getElementById('jr-fab');
-            if (fab0 && fab0.parentNode) {
-                fab0.parentNode.removeChild(fab0);
-            }
-            return;
-        }
-
-        if (document.getElementById('jr-fab')) {
-            return;
-        }
-
-        if (mode === 'Auto') {
-            // On small screens the FAB is the most convenient entry point; on desktop
-            // we only show it if we could not place the button in the header.
-            var isSmall = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
-            if (!isSmall && entryPoints.length > 0) {
-                return;
-            }
-        }
-
-        document.body.appendChild(makeFab());
-    }
-
     /* Observer: React rebuilds the header on navigation, so we re-apply.
        Uses childList + subtree throttled with rAF to avoid wasting CPU. */
     var pending = false;
@@ -447,7 +404,6 @@
             if (!document || !document.body || !document.body.isConnected) return;
             try {
                 applyRecipes();
-                ensureFab();
             } catch (e) {
                 /* never break the web UI */
             }
@@ -491,21 +447,13 @@
         startObserving();
         bindShortcut();
 
-        var ok = applyRecipes();
-        ensureFab(false);
-
-        if (!ok) {
-            // No known header found (e.g. a heavily customized theme):
-            // the FAB guarantees the plugin remains accessible.
-            ensureFab(true);
-        }
+        applyRecipes();
 
         // Cheap periodic refresh in case React takes a moment to mount the header.
         var tries = 0;
         var timer = window.setInterval(function () {
             tries++;
             applyRecipes();
-            ensureFab();
             if (tries > 12) {
                 window.clearInterval(timer);
             }
@@ -542,14 +490,12 @@
         }).then(function (info) {
             if (!info) return;
             JR.config = {
-                floatingButton: info.ui ? (info.ui.floatingButton || 'Auto') : 'Auto',
                 spinDurationMs: info.ui ? info.ui.spinDurationMs : 4200,
                 candidates: info.ui ? info.ui.candidates : 28,
                 defaults: info.defaults || null
             };
             JR.version = info.version || JR.version;
             applyRecipes();
-            ensureFab();
         }).catch(function (err) {
             warn('failed to read plugin settings', err);
         });

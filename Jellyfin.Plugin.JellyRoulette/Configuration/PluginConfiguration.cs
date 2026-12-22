@@ -3,27 +3,6 @@ using MediaBrowser.Model.Plugins;
 namespace Jellyfin.Plugin.JellyRoulette.Configuration;
 
 /// <summary>
-/// Controls when the floating roulette button is displayed.
-/// </summary>
-public enum FloatingButtonMode
-{
-    /// <summary>
-    /// Automatic: shown on small screens or when header injection fails.
-    /// </summary>
-    Auto = 0,
-
-    /// <summary>
-    /// Always visible.
-    /// </summary>
-    Always = 1,
-
-    /// <summary>
-    /// Never shown.
-    /// </summary>
-    Never = 2
-}
-
-/// <summary>
 /// Plugin configuration options, persisted automatically to
 /// <c>&lt;Jellyfin data&gt;/configurations/JellyRoulette_&lt;guid&gt;.xml</c>
 /// and editable from the dashboard settings page (Dashboard → Plugins → JellyRoulette).
@@ -36,7 +15,6 @@ public class PluginConfiguration : BasePluginConfiguration
     public PluginConfiguration()
     {
         EnableUiInjection = true;
-        FloatingButtonMode = FloatingButtonMode.Auto;
         DefaultMediaType = "both";
         DefaultUnwatchedOnly = false;
         SpinDurationMs = 4200;
@@ -49,11 +27,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// into the Jellyfin web client. Disable to use only the REST API.
     /// </summary>
     public bool EnableUiInjection { get; set; }
-
-    /// <summary>
-    /// Gets or sets when the floating action button (FAB) is shown.
-    /// </summary>
-    public FloatingButtonMode FloatingButtonMode { get; set; }
 
     /// <summary>
     /// Gets or sets the default media type: <c>movie</c>, <c>series</c>, or <c>both</c>.

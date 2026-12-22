@@ -49,7 +49,6 @@ JellyRoulette hilft dir dabei, etwas Passendes zum Anschauen aus deiner eigenen 
 - Automatische Spracherkennung: Die Oberfläche passt sich anhand der Browsereinstellungen an Englisch oder Spanisch an.
 - Filter für Genre, Medientyp, Gesehen-Status und Bibliothek.
 - Würfel-Schaltfläche in der Kopfzeile sowie Tastenkombination: `Ctrl` / `⌘` + `Shift` + `J`.
-- Schwebende Schaltfläche als Fallback auf Mobilgeräten.
 - Konfigurierbare Drehzeit, Poster-Anzahl, Standardfilter und Genre-Limit.
 - REST-API für die Roulette-Logik und Bibliotheks-Metadaten.
 
@@ -133,8 +132,6 @@ https://raw.githubusercontent.com/Amahr/JellyRoulette/main/manifest.json
 5. Auf der Ergebniskarte kannst du **Play** / **Reproducir**, **View details** / **Ver ficha** oder **Spin again** wählen.
 6. Drücke `Esc` zum Schließen.
 
-Auf Mobilgeräten erscheint zusätzlich eine **schwebende Schaltfläche** unten rechts.
-
 ### Filter
 
 | Filter | Optionen |
@@ -151,7 +148,6 @@ Gehe zu **Dashboard → Plugins → JellyRoulette → Einstellungen**.
 | Einstellung | Zweck |
 | --- | --- |
 | Show JellyRoulette in the web interface | Deaktiviert die eingefügte Schaltfläche in der Kopfzeile. Die API funktioniert weiterhin. |
-| Floating button | `Automatic` (Mobilgeräte oder falls die Kopfzeilen-Schaltfläche fehlt) · `Always` · `Never` |
 | Default media type | Standardfilter beim Öffnen des Roulettes |
 | Filter “only unwatched” by default | Wie oben, für den Gesehen-Status |
 | Spin duration (ms) | `1600`–`9000`. Höhere Werte wirken dramatischer |
@@ -165,7 +161,7 @@ Gehe zu **Dashboard → Plugins → JellyRoulette → Einstellungen**.
 | Symptom | Lösung |
 | --- | --- |
 | Das Plugin erscheint nicht unter **Dashboard → Plugins** | Die DLL muss in `plugins/JellyRoulette/` liegen, nicht direkt in `plugins/`. Prüfe die Leseberechtigungen. |
-| Das Plugin erscheint, aber in der Kopfzeile fehlt der Würfel | Lade die Seite mit `Ctrl + Shift + R` komplett neu. Falls er weiterhin fehlt, setze in den Plugin-Einstellungen **Floating button → Always**. |
+| Das Plugin erscheint, aber in der Kopfzeile fehlt der Würfel | Lade die Seite mit `Ctrl + Shift + R` komplett neu und prüfe in den Plugin-Einstellungen, ob **JellyRoulette in der Weboberfläche anzeigen** aktiviert ist. Du kannst es auch über das Navigationsmenü oder `Ctrl` / `⌘` + `Shift` + `J` öffnen. |
 | Der Plugin-Status ist **Malfunctioned** | Du verwendest die DLL für den anderen Jellyfin-Zweig. Lade die richtige `.zip`-Datei herunter. |
 | Das Roulette ist leer (z. B. „Nada por aquí…“) | Kein Titel passt zu diesen Filtern. Entferne einige Genres oder deaktiviere **Only unwatched**. |
 | Das Roulette ist leer und es werden keine Genres angezeigt | Die Bibliothek wurde nicht gescannt oder hat keine Metadaten. Gehe zu **Dashboard → Bibliotheken → Alle Bibliotheken scannen**. |

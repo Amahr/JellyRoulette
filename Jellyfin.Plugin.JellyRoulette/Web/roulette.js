@@ -430,10 +430,8 @@
             if (cs.getPropertyValue(v) && cs.getPropertyValue(v).trim()) hasJfVars = true;
         });
 
-        var fab = document.getElementById('jr-fab');
         if (hasJfVars) {
             clearSampled(root);
-            if (fab) clearSampled(fab);
             return;
         }
 
@@ -447,28 +445,24 @@
         var accentContrast = isLight(accent) ? '#101010' : '#ffffff';
         var lightBg = isLight(bg);
 
-        var targets = fab ? [root, fab] : [root];
-        for (var tIdx = 0; tIdx < targets.length; tIdx++) {
-            var target = targets[tIdx];
-            target.style.setProperty('--jr-sampled-bg', bg);
-            target.style.setProperty('--jr-sampled-surface', surface);
-            target.style.setProperty('--jr-sampled-surface-2', surface2);
-            target.style.setProperty('--jr-sampled-accent', accent);
-            target.style.setProperty('--jr-sampled-accent-contrast', accentContrast);
-            target.style.setProperty('--jr-sampled-text', text);
-            if (lightBg) {
-                target.style.setProperty('--jr-sampled-text-dim', 'rgba(0, 0, 0, .64)');
-                target.style.setProperty('--jr-sampled-divider', 'rgba(0, 0, 0, .14)');
-                target.style.setProperty('--jr-sampled-hover', 'rgba(0, 0, 0, .06)');
-                target.style.setProperty('--jr-sampled-focus', 'rgba(0, 0, 0, .12)');
-            } else {
-                target.style.setProperty('--jr-sampled-text-dim', 'rgba(255, 255, 255, .72)');
-                target.style.setProperty('--jr-sampled-divider', 'rgba(255, 255, 255, .14)');
-                target.style.setProperty('--jr-sampled-hover', 'rgba(255, 255, 255, .08)');
-                target.style.setProperty('--jr-sampled-focus', 'rgba(255, 255, 255, .14)');
-            }
-            target.classList.add('jr-sampled');
+        root.style.setProperty('--jr-sampled-bg', bg);
+        root.style.setProperty('--jr-sampled-surface', surface);
+        root.style.setProperty('--jr-sampled-surface-2', surface2);
+        root.style.setProperty('--jr-sampled-accent', accent);
+        root.style.setProperty('--jr-sampled-accent-contrast', accentContrast);
+        root.style.setProperty('--jr-sampled-text', text);
+        if (lightBg) {
+            root.style.setProperty('--jr-sampled-text-dim', 'rgba(0, 0, 0, .64)');
+            root.style.setProperty('--jr-sampled-divider', 'rgba(0, 0, 0, .14)');
+            root.style.setProperty('--jr-sampled-hover', 'rgba(0, 0, 0, .06)');
+            root.style.setProperty('--jr-sampled-focus', 'rgba(0, 0, 0, .12)');
+        } else {
+            root.style.setProperty('--jr-sampled-text-dim', 'rgba(255, 255, 255, .72)');
+            root.style.setProperty('--jr-sampled-divider', 'rgba(255, 255, 255, .14)');
+            root.style.setProperty('--jr-sampled-hover', 'rgba(255, 255, 255, .08)');
+            root.style.setProperty('--jr-sampled-focus', 'rgba(255, 255, 255, .14)');
         }
+        root.classList.add('jr-sampled');
     }
 
     function isLight(color) {

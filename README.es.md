@@ -49,7 +49,6 @@ JellyRoulette te ayuda a descubrir algo que ver desde tu propia biblioteca de Je
 - Detección automática de idioma: La interfaz se adapta al español o inglés según la configuración del navegador del usuario.
 - Filtros por género, tipo de medio, estado de visionado y biblioteca.
 - Botón con dado en la cabecera y atajo de teclado: `Ctrl` / `⌘` + `Shift` + `J`.
-- Botón flotante de respaldo en móvil.
 - Duración del giro, número de pósters, filtros por defecto y límite de géneros configurables.
 - API REST para la lógica de la ruleta y los metadatos de la biblioteca.
 
@@ -133,8 +132,6 @@ https://raw.githubusercontent.com/Amahr/JellyRoulette/main/manifest.json
 5. En la ficha del resultado puedes Reproducir / Play, Ver ficha / View details o Girar otra vez / Spin again.
 6. Pulsa `Esc` para cerrar.
 
-En móvil aparece además un **botón flotante** en la esquina inferior derecha.
-
 ### Filtros
 
 | Filtro | Opciones |
@@ -151,7 +148,6 @@ Ve a **Panel de control → Plugins → JellyRoulette → Ajustes**.
 | Ajuste | Para qué sirve |
 | --- | --- |
 | Mostrar JellyRoulette en la interfaz web | Desactiva el botón inyectado en la cabecera. La API sigue funcionando. |
-| Botón flotante | `Automático` (móvil o si la cabecera falla) · `Siempre` · `Nunca` |
 | Tipo de medio por defecto | Con qué filtro abre la ruleta |
 | Filtrar «solo no vistos» por defecto | Igual, pero para el estado de visionado |
 | Duración del giro (ms) | `1600`–`9000`. Valores más altos dan más dramatismo |
@@ -165,7 +161,7 @@ Los cambios se aplican al recargar la interfaz web. No hace falta reiniciar el s
 | Síntoma | Solución |
 | --- | --- |
 | El plugin no aparece en **Panel de control → Plugins** | La DLL debe estar en `plugins/JellyRoulette/`, no directamente en `plugins/`. Revisa los permisos de lectura. |
-| El plugin aparece, pero no sale el dado en la cabecera | Haz una recarga dura con `Ctrl + Shift + R`. Si sigue sin aparecer, activa **Botón flotante → Siempre** en los ajustes. |
+| El plugin aparece, pero no sale el dado en la cabecera | Haz una recarga dura con `Ctrl + Shift + R` y comprueba en los ajustes del plugin que **Mostrar JellyRoulette en la interfaz web** esté activado. También puedes abrirlo desde el menú lateral o con `Ctrl` / `⌘` + `Shift` + `J`. |
 | El estado del plugin es **Malfunctioned** | Estás usando la DLL compilada para la otra rama de Jellyfin. Descarga el `.zip` correcto. |
 | La ruleta sale vacía (por ejemplo, «Nada por aquí…») | Ningún título cumple esos filtros. Quita algún género o desactiva **Solo no vistos**. |
 | La ruleta sale vacía y no se muestran géneros | La biblioteca no está escaneada o no tiene metadatos. Ve a **Panel de control → Bibliotecas → Escanear todas**. |

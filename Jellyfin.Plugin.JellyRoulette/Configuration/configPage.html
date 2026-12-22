@@ -43,20 +43,6 @@
                 </div>
 
                 <div class="selectContainer">
-                    <label class="selectLabel" for="FloatingButtonMode" data-i18n="floating_button">Floating button</label>
-                    <select is="emby-select" id="FloatingButtonMode" name="FloatingButtonMode"
-                            class="emby-select-withcolor emby-select">
-                        <option value="Auto" data-i18n="fb_auto">Automatic (mobile or if header fails)</option>
-                        <option value="Always" data-i18n="fb_always">Always visible</option>
-                        <option value="Never" data-i18n="fb_never">Never</option>
-                    </select>
-                    <div class="fieldDescription" data-i18n="floating_button_desc">
-                        The round button in the bottom-right corner. In "Automatic" mode it only
-                        appears on small screens or when the theme prevents placing the header button.
-                    </div>
-                </div>
-
-                <div class="selectContainer">
                     <label class="selectLabel" for="DefaultMediaType" data-i18n="default_media">Default media type</label>
                     <select is="emby-select" id="DefaultMediaType" name="DefaultMediaType"
                             class="emby-select-withcolor emby-select">
@@ -124,7 +110,6 @@
             var i18nDict = {};
             var fields = [
                 { id: 'EnableUiInjection', type: 'check' },
-                { id: 'FloatingButtonMode', type: 'value' },
                 { id: 'DefaultMediaType', type: 'value' },
                 { id: 'DefaultUnwatchedOnly', type: 'check' },
                 { id: 'SpinDurationMs', type: 'number' },
