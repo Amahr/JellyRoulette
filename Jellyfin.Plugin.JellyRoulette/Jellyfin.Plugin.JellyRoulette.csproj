@@ -70,7 +70,7 @@
       <_MetaPath>$(PublishDir)meta.json</_MetaPath>
       <_MetaJson>{
   "category": "General",
-  "changelog": "Bound 3D carousel to viewport, align pointer and star shower, fix header placement, and drop Jellyfin 10.11 support.",
+  "changelog": "Remove floating dice button (FAB) completely and rely exclusively on the Jellyfin header button.",
   "description": "3D poster roulette built into the Jellyfin header: choose genre, media type, library, and unwatched-only filter, and let chance pick what to watch.",
   "id": "$(PluginGuid)",
   "name": "JellyRoulette",
